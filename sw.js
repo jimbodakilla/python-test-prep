@@ -1,6 +1,6 @@
 /* Python Test Prep service worker: works offline after the first visit.
    Pages: network first (so updates arrive the moment you are online), cache as the fallback. */
-const VERSION = '4a583c6265';
+const VERSION = 'f2088f41d4';
 const CACHE = 'pyprep-' + VERSION;
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

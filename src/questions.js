@@ -102,6 +102,7 @@ function QView(inst, { mode = 'practice', onChange } = {}) {
     h('span', { class: 'chip kind' }, KIND_LABEL[kind]), h('span', { class: 'chip skill' }, SKILL_NAMES[it.skill] || it.skill),
     it.unit === 7 ? h('span', { class: 'chip bonus' }, 'Bonus') : null,
     it.unit === 14 ? h('span', { class: 'chip bonus' }, 'Exam Challenge') : null,
+    Store.data.items[it.id] && !Store.data.items[it.id].last ? h('span', { class: 'chip need' }, 'You missed this before') : null,
     h('span', { class: 'chip lvl', title: 'Difficulty', 'aria-label': 'difficulty ' + it.level }, '●'.repeat(it.level) + '○'.repeat(3 - it.level)));
   root.append(head, h('h2', { class: 'q-prompt', html: kind === 'fix' || kind === 'write' ? '' : null }, kind === 'fix' ? null : promptText(it)));
   if (kind === 'write') $('.q-prompt', root).innerHTML = 'Write the code: ' + it.prompt;
@@ -174,7 +175,7 @@ function QView(inst, { mode = 'practice', onChange } = {}) {
     ta.addEventListener('input', () => { inst.text = ta.value; notify(); });
     const singleLine = !it.answer.includes('\n');
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && (singleLine || e.ctrlKey || e.metaKey)) { e.preventDefault(); root.dispatchEvent(new CustomEvent('submitkey', { bubbles: true })); } });
-    root.append(ta, h('div', { class: 'muted small' }, singleLine ? 'Press Enter to check.' : 'This one has several lines: press Enter for a new line, Ctrl+Enter to check.')); api.ta = ta;
+    root.append(ta, h('div', { class: 'muted small' }, singleLine ? 'Press Enter to check.' : (window.matchMedia && matchMedia('(pointer:coarse)').matches ? 'This one has several lines: Enter makes a new line. Press Check when you are done.' : 'This one has several lines: press Enter for a new line, Ctrl+Enter to check.'))); api.ta = ta;
     api.answered = () => inst.text.trim() !== '';
     api.yours = () => inst.text || '(no answer)';
     api.correctText = () => it.answer;
@@ -369,7 +370,7 @@ function PracticeSession({ title, items, backHref = '#/practice', backLabel = 'P
       h('div', { class: 'sum-score' }, statTile('check', 'mint', 'Right first try', `${firstTry} / ${n}`), statTile('flame', 'coral', 'Best streak', String(bestStreak)), statTile('star', 'sun', 'XP earned', '+' + xp)),
       badgeShelf(earned),
       h('h3', null, 'By skill'), skillBars(bySkill),
-      missed.length ? h('div', { class: 'missed' }, h('h3', null, 'Ones to look at again'), missed.map(it => h('div', { class: 'missed-item' }, h('span', { class: 'chip' }, KIND_LABEL[it.kind]), h('code', null, (it.code || it.expr || it.prompt || it.q || '').split('\n')[0].slice(0, 60))))) : h('p', { class: 'good-line' }, 'Perfect round! Try a harder mix or the mock test.'),
+      missed.length ? h('div', { class: 'missed' }, h('h3', null, 'Ones to look at again'), missed.map(it => h('div', { class: 'missed-item' }, h('span', { class: 'chip' }, KIND_LABEL[it.kind]), h('code', null, plainText(it.code || it.expr || it.prompt || it.q || '').split('\n')[0].slice(0, 60))))) : h('p', { class: 'good-line' }, 'Perfect round! Try a harder mix or the mock test.'),
       h('div', { class: 'sum-actions' },
         missed.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => startItems('Retry my misses', missed, { kind: 'retry' }) }, icon('reset'), `Retry ${missed.length} missed`) : null,
         h('a', { class: 'btn', href: backHref }, icon('back'), backLabel),
@@ -622,7 +623,7 @@ function MockTest({ n = 20, minutes = 30, track = 'test', tier = 'standard', res
     const rev = h('div', { class: 'review-list' });
     for (let i = 0; i < graded.length; i++) {
       const { inst, view, gr } = graded[i]; const it = inst.item;
-      const d = h('details', { class: 'rev ' + (gr.ok ? 'ok' : 'no'), open: !gr.ok }, h('summary', null, h('span', { class: 'rev-n' }, gr.ok ? icon('check') : gr.skipped ? '—' : icon('x'), ' Q' + (i + 1)), h('span', { class: 'chip' }, KIND_LABEL[it.kind]), h('span', { class: 'rev-t' }, (it.code || it.expr || it.prompt || it.q || '').split('\n')[0].slice(0, 70))));
+      const d = h('details', { class: 'rev ' + (gr.ok ? 'ok' : 'no'), open: !gr.ok }, h('summary', null, h('span', { class: 'rev-n' }, gr.ok ? icon('check') : gr.skipped ? '—' : icon('x'), ' Q' + (i + 1)), h('span', { class: 'chip' }, KIND_LABEL[it.kind]), h('span', { class: 'rev-t' }, plainText(it.code || it.expr || it.prompt || it.q || '').split('\n')[0].slice(0, 70))));
       const body = h('div', { class: 'rev-body' });
       if (it.code) body.append(codeBlock(it.code));
       if (it.kind === 'ty') body.append(codeBlock((it.setup ? it.setup + '\n' : '') + 'result = ' + it.expr));

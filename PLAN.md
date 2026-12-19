@@ -86,7 +86,22 @@ First round scores: Teacher 7, UX/UI 7, Developer 7.5, Student 6 (average 6.9).
 
 Known and left alone: divide-by-zero error *messages* are worded slightly differently from Python 3.13 (the error name is the same); `1e-7 ** -2` differs in the 17th digit.
 
-## 5. Next ideas (not done yet)
+### Final check: a fresh 12-year-old review (phone)
+Score **7/10** (first round: 6). Liked: drill feedback, code that really runs, the mock test feels real, the glossary.
+Fixed from it: raw `<b>` tags in test review titles, `&gt;` in a quick-check answer, a swipe hint and narrower trace tables on phones,
+quick checks spread through the loops lesson instead of piled at the end, a "You missed this before" tag,
+no "Ctrl+Enter" hint on phones, and **Coach**: skills a kid never tried no longer steal focus-test slots
+(a kid who bombed loops now gets ~47% loop questions in a focus test instead of ~15%).
+
+## 5. Honest score now
+| Point of view | First round | Now (estimate after fixes) | What still holds it back |
+|---|---|---|---|
+| Teacher | 7 | 8.5 | Not matched yet to the teacher's actual test |
+| UX/UI | 7 | 8 | Loops lesson is still long on a phone |
+| Developer | 7.5 | 8.5 | Error-message wording vs Python 3.13 |
+| 12-year-old | 6 → 7 | 8 | Long lesson; badge pop-up can cover a question for a few seconds |
+
+## 6. Next ideas (not done yet)
 - A teacher view: share a set of question IDs as a link, so the whole class takes the same test.
 - Print a mock test to paper (some teachers test on paper).
 - Ask the teacher for a copy of the "little test" and match its question styles 1-to-1.

@@ -568,3 +568,5 @@ body.in-session .foot{display:none}
 .summary .coach,.summary .coach-card{text-align:left}.coach-list li .chip{flex:none}
 .tbl td code{white-space:nowrap}
 .words h2.sec-t{scroll-margin-top:150px}
+.swipe-hint{margin:6px 0 0}
+@media (max-width:520px){.trace-tbl .tr-n,.trace-tbl th:first-child{display:none}}

@@ -45,7 +45,8 @@ const weightedOrder = (items, wOf) => items.map(it => ({ it, k: Math.pow(R(), 1 
 function pickSkill(bySkill, needs, sharp) {
   const live = Object.keys(bySkill).filter(s => bySkill[s].length); if (!live.length) return null;
   const nd = s => needs[s] ? needs[s].need : 0.5;
-  const w = s => sharp ? Math.pow(nd(s), 1.6) + 0.03 : (SKILL_SHARE[s] || 1) * (0.75 + 0.5 * nd(s));
+  const tried = s => needs[s] && needs[s].tried;
+  const w = s => sharp ? (tried(s) ? Math.pow(nd(s), 1.6) : 0.06) + 0.03 : (SKILL_SHARE[s] || 1) * (0.75 + 0.5 * nd(s));   // focus: never-tried skills are not weak spots
   let t = live.reduce((a, s) => a + w(s), 0) * R();
   for (const s of live) { t -= w(s); if (t <= 0) return s; }
   return live[live.length - 1];

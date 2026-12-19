@@ -35,6 +35,8 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const pct = x => Math.round(x * 100);
+/* question prompts may hold a little HTML (<b>, <code>, &gt;): one-line summaries need plain text */
+const plainText = s => { const d = document.createElement('div'); d.innerHTML = String(s || ''); return d.textContent; };
 
 /* ---------- storage (never trust it to exist) ---------- */
 const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

@@ -185,7 +185,9 @@ function TraceBlock(code, stdin) {
       prev = cur;
       return h('tr', null, h('td', { class: 'tr-n' }, String(i + 1)), h('td', { class: 'tr-line' }, h('span', { class: 'tr-ln' }, 'L' + r.line), h('code', null, (lines[r.line - 1] || '').trim())), h('td', { class: 'tr-out' }, r.printed ? r.printed.replace(/\n$/, '').split('\n').join(' ⏎ ') : ''), cell);
     }));
-    slot.append(...[h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl trace-tbl' }, h('thead', null, h('tr', null, ['Step', 'Line that runs', 'Printed', 'Variables after it runs'].map(x => h('th', null, x)))), tb)),
+    const swipe = h('p', { class: 'swipe-hint muted small', hidden: true }, 'Swipe the table sideways to see every column →');
+    requestAnimationFrame(() => { const w = slot.querySelector('.tbl-wrap'); if (w && w.scrollWidth > w.clientWidth + 4) swipe.hidden = false; });
+    slot.append(...[swipe, h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl trace-tbl' }, h('thead', null, h('tr', null, ['Step', 'Line that runs', 'Printed', 'Variables after it runs'].map(x => h('th', null, x)))), tb)),
       rows.length > show.length ? h('p', { class: 'muted small' }, `…and ${rows.length - show.length} more steps.`) : null,
       res.error ? h('p', { class: 'trace-err' }, 'Then it crashes: ' + res.error.type + ' on line ' + res.error.line) : null,
       h('button', { type: 'button', class: 'linkbtn small', onclick: () => { try { sessionStorage.setItem('pp.play', JSON.stringify({ code, stdin: stdin || [] })); } catch (e) {} location.hash = '#/play'; } }, 'Step through it yourself in the playground ↗')].filter(Boolean));
@@ -234,7 +236,7 @@ function LessonView(n) {
         if (done) return; done = true; const good = o === ans; ev.currentTarget.classList.add(good ? 'good' : 'bad');
         if (!good) $$('.opt', wrap)[order.indexOf(ans)].classList.add('good');
         $$('.opt', wrap).forEach(x => x.disabled = true);
-        fb.className = 'quick-fb show ' + (good ? 'ok' : 'no'); fb.textContent = ''; fb.append(icon(good ? 'check' : 'bulb'), ' ' + (good ? 'Yes! ' : 'Not quite. ') + why);
+        fb.className = 'quick-fb show ' + (good ? 'ok' : 'no'); fb.textContent = ''; fb.append(icon(good ? 'check' : 'bulb'), h('span', { html: ' ' + (good ? 'Yes! ' : 'Not quite. ') + why }));
       } }, h('span', { class: 'opt-n' }, String(k + 1)), h('span', { class: 'opt-t' }, opts[o]))));
       root.append(h('div', { class: 'quick card' }, h('div', { class: 'quick-h' }, icon('bulb'), 'Quick check'), h('p', { class: 'q-prompt', html: q }), wrap, fb));
     }

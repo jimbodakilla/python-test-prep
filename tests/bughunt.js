@@ -21,6 +21,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         const d = await p.eval(`({q: document.querySelectorAll('.q').length, oops: /Oops/.test(document.body.innerText), ow: document.documentElement.scrollWidth > innerWidth + 1})`);
         if (!d.q || d.oops || d.ow) ok(false, `${tag} drill ${n}: ${JSON.stringify(d)}`);
       }
+      for (const n of lessons) {
+        await go('#/learn/' + n, 500);
+        const bad = await p.eval(`(() => { for (const q of document.querySelectorAll('.quick')) q.querySelector('.opt')?.click(); return [...document.querySelectorAll('.quick-fb')].filter(f => /&[a-z]+;|<\\/?[a-z]+>/.test(f.textContent)).map(f => f.textContent.slice(0, 60)); })()`);
+        if (bad.length) ok(false, `${tag} lesson ${n} quick-check feedback shows raw HTML: ${JSON.stringify(bad)}`);
+      }
       ok(true, `${tag} ${lessons.length} lessons + drills render (no raw HTML, no sideways overflow)`);
       // 2. every page
       for (const r of ['#/', '#/learn', '#/practice', '#/level', '#/test', '#/words', '#/cheat', '#/cheat/level', '#/badges', '#/play', '#/hard', '#/hard/level', '#/weak', '#/weak/level', '#/mixed', '#/mixed/level', '#/kind/fix', '#/kind/write/level', '#/skill/tloops', '#/skill/algo', '#/endless', '#/sprint/type', '#/nope']) {
@@ -47,6 +52,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         for (let k = 0; k < 2; k++) { await p.eval(`[...document.querySelectorAll('button')].find(b => /Hand it in/i.test(b.textContent))?.click()`); await p.wait(400); }
         await p.waitFor(`!!document.querySelector('.summary .sum-score')`, 20000).catch(() => {});
         const res = await p.eval(`({sum: !!document.querySelector('.summary .sum-score'), rev: document.querySelectorAll('.rev').length, diff: document.querySelectorAll('.diff-tile').length, saved: Store.data.mocks.length, last: Store.data.mocks[Store.data.mocks.length - 1], mock: !!Store.getMock()})`);
+        const rawRev = await p.eval(`[...document.querySelectorAll('.rev-t, .missed-item code')].filter(e => /<\\/?[a-z]+>|&[a-z]+;/.test(e.textContent)).map(e => e.textContent.slice(0, 50))`);
+        if (rawRev.length) ok(false, `${tag} ${route} review titles show raw HTML: ${JSON.stringify(rawRev)}`);
         ok(res.sum && res.rev === n && res.diff >= 1 && res.saved === mocksBefore + 1 && !res.mock, `${tag} ${route} grades: ${res.rev} reviewed, saved as ${JSON.stringify({ track: res.last && res.last.track, tier: res.last && res.last.tier, score: res.last && res.last.score, total: res.last && res.last.total })}`);
       }
       // 5. resume every tier mid-test (leave, come back through the hub link)
