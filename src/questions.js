@@ -280,12 +280,15 @@ function PracticeSession({ title, items, backHref = '#/practice', backLabel = 'P
   const stage = h('div', { class: 'sess-stage' });
   root.append(topbar, stage);
 
+  /* the round's size never grows in front of the kid: misses come back as a separate "retry" count */
+  const base = queue.length;
+  const progressLabel = (done, len) => { const extra = len - base; if (done < base) return `${done + 1} / ${base}` + (extra ? ` · ${extra} to retry` : ''); return `Retry ${Math.min(done - base + 1, extra)} / ${extra}`; };
   function header() {
     topbar.textContent = '';
     const done = Math.min(idx, queue.length);
     topbar.append(h('a', { class: 'back', href: backHref }, icon('back'), backLabel), h('h1', { class: 'sess-title' }, title),
       h('div', { class: 'sess-stats' }, h('span', { class: 'stat streak' + (streak >= 3 ? ' hot' : ''), title: 'Right in a row' }, icon('flame'), String(streak), h('span', { class: 'sr-only' }, ' in a row')), h('span', { class: 'stat xpstat', title: 'XP this round' }, icon('star', 'xpi'), String(xp), h('span', { class: 'sr-only' }, ' XP'))),
-      h('div', { class: 'sess-prog' }, bar(done / queue.length, '', 'Round progress'), h('span', null, `${Math.min(done + 1, queue.length)} / ${queue.length}`)));
+      h('div', { class: 'sess-prog' }, bar(done / queue.length, '', 'Round progress'), h('span', null, progressLabel(done, queue.length))));
   }
   function showNext() {
     header(); stage.textContent = '';
@@ -483,8 +486,8 @@ function buildMock(n, track = 'test', tier = 'standard') {
 function nextTierTip(frac, track, tier) {
   if (track !== 'test') return null;
   const tip = (txt, href, label) => h('div', { class: 'callout rule next-tip' }, h('div', { class: 'co-h' }, icon('bulb'), 'Your next step'), h('div', null, txt, ' ', h('a', { href }, label)));
-  if (frac < .6) return tip('Look through the misses below, then take a focus test: Coach builds it from exactly these weak spots.', '#/test/20/focus', 'My focus test →');
-  if (tier === 'focus') return frac >= .8 ? tip('Your weak spots are getting strong. Check it on a full test.', '#/test/20', 'Full mock test →') : tip('Good. Every focus test moves Coach on to what is still shaky. Go again tomorrow.', '#/test/20/focus', 'Another focus test →');
+  if (frac < .6) return null;   // the Coach card right below already points to the focus test
+  if (tier === 'focus') return frac >= .8 ? tip('Your weak spots are getting strong. Check it on a full test.', '#/test/20', 'Full mock test →') : null;
   if (tier === 'warmup') return frac >= .8 ? tip('Warm-up crushed. Time for the real-size test.', '#/test/20', 'Full mock test →') : tip('Nearly there. One more warm-up after you check your misses.', '#/test/10/warmup', 'Warm-up again →');
   if (tier === 'standard') return frac >= .8 ? tip('You are test-ready. Want an A+? Try the hard questions.', '#/test/20/challenge', 'Challenge test →') : tip('Read the Exam Challenge lesson for the traps that cost points.', '#/learn/14', 'Exam Challenge lesson →');
   return frac >= .8 ? tip('Top level. Ready for everything at once?', '#/final', 'Final exam →') : tip('Challenge questions take practice. Hard mode trains exactly these.', '#/hard', 'Hard mode →');
@@ -641,7 +644,7 @@ function MockTest({ n = 20, minutes = 30, track = 'test', tier = 'standard', res
       badgeShelf(fresh),
       h('h3', null, 'By difficulty'), h('div', { class: 'diff-row' }, byLevel.map(x => h('div', { class: 'diff-tile' }, h('span', { class: 'chip lvl', 'aria-hidden': 'true' }, '●'.repeat(x.l) + '○'.repeat(3 - x.l)), h('b', null, ['Basic', 'Medium', 'Hard'][x.l - 1]), h('span', null, `${x.ok} / ${x.t}`)))),
       nextTierTip(frac, track, tier),
-      track !== 'final' ? h('div', { class: 'card coach-card' }, h('h3', null, icon('target'), ' Coach: your next test'), CoachCard(track === 'level' ? 'level' : 'test', { compact: true }), track === 'test' ? h('a', { class: 'btn primary', href: '#/test/20/focus' }, 'Start my focus test') : null) : null,
+      track !== 'final' ? h('div', { class: 'card coach-card' }, h('h3', null, icon('target'), ' Coach: your next test'), CoachCard(track === 'level' ? 'level' : 'test', { compact: true }), track === 'test' ? h('a', { class: 'btn', href: '#/test/20/focus' }, 'Start my focus test') : null) : null,
       h('h3', null, 'By skill'), skillBars(bySkill),
       h('div', { class: 'sum-actions' }, missed.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => startItems('Fix my test misses', missed, { kind: 'retry' }) }, `Practice the ${missed.length} I missed`) : null,
         h('a', { class: 'btn', href: mockHome(track) }, 'Another test'), h('a', { class: 'btn ghost', href: '#/' }, 'Home'))),

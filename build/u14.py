@@ -89,8 +89,8 @@ know(U, 'In which order does Python work out 2 + 3 * 4 ** 2 ?',
      ['** first, then *, then +', 'Left to right: +, then *, then **', '* first, then **, then +', '+ first, then **, then *'],
      '** is strongest: 4 ** 2 = 16. Then * : 3 * 16 = 48. Then + : 2 + 48 = 50.', skill='math', level=2)
 know(U, '// and int() both get rid of decimals. When do they give DIFFERENT answers?',
-     ['With negative numbers', 'Never, they always match', 'With numbers over 1000', 'When the number is whole'],
-     'int() chops toward zero, // rounds down. For -3.5: int gives -3, // gives -4. For positive numbers they agree.', skill='math', level=3)
+     ['Negative numbers that do not divide evenly', 'Never: the two always give the same answer', 'Big numbers, like anything over 1000', 'Whole numbers that are already even'],
+     'int() chops toward zero, // rounds down. For -7 / 2 = -3.5: int(-7 / 2) gives -3, -7 // 2 gives -4. For -8 / 2 = -4.0 they agree (-4), and for positive numbers they always agree.', skill='math', level=3)
 
 # ================= input() is always text =================
 out(U, 'x = input()\nprint(type(x))', ["<class 'float'>", "<class 'int'>", 'float'],

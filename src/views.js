@@ -8,7 +8,9 @@ function unitPassed(u) {
 const lessonDone = n => !!(Store.data.lessons[n] && Store.data.lessons[n].done);
 const testMocks = () => Store.data.mocks.filter(m => (m.track || 'test') === 'test');
 const levelMocks = () => Store.data.mocks.filter(m => m.track === 'level');
-const tierMocks = t => Store.data.mocks.filter(m => (m.tier || 'standard') === t);
+const tierMocks = t => Store.data.mocks.filter(m => (m.track || 'test') === 'test' && (m.tier || 'standard') === t);
+/* tests that count as 'the real thing' for readiness: not warm-ups (easy only) and not focus tests (weak spots only) */
+const realMocks = () => testMocks().filter(m => !['warmup', 'focus'].includes(m.tier));
 function PLAN() {
   const T = (id, label, mins, href, done) => ({ id, label, mins, href, done });
   return [
@@ -23,7 +25,7 @@ function PLAN() {
       T('l5', 'Lesson 5 · Types & errors', 25, '#/learn/5', () => lessonDone(5)), T('d5', 'Drill: types & errors', 15, '#/drill/5', () => unitPassed(5)),
       T('l6', 'Lesson 6 · Whole programs', 30, '#/learn/6', () => lessonDone(6)), T('d6', 'Drill: whole programs', 20, '#/drill/6', () => unitPassed(6)),
       T('weak', 'Weak-spot rescue', 15, '#/weak', () => Store.data.sessions.some(s => s.kind === 'weak')),
-      T('mock', 'Mock test (score 75% or more)', 30, '#/test', () => testMocks().some(m => m.total >= 10 && m.score / m.total >= .75)),
+      T('mock', 'Mock test (score 75% or more)', 30, '#/test/20', () => realMocks().some(m => m.total >= 10 && m.score / m.total >= .75)),
       T('cheat', 'Read the cheat sheet before bed', 5, '#/cheat', () => !!Store.data.visited.cheat),
     ] },
     { day: 'Day 3', sub: 'Loops, then A+ mode', tasks: [
@@ -45,7 +47,7 @@ const lvNum = unitNum;                          // display number inside its tra
 function progressText() {
   const st = skillStats(); const d = Store.data;
   const lessons = TEST_UNITS.filter(lessonDone).length;
-  const tm = testMocks(), best = tm.length ? Math.max(...tm.map(m => m.score / m.total)) : null;
+  const tm = realMocks(), best = tm.length ? Math.max(...tm.map(m => m.score / m.total)) : null;
   const weak = CORE_SKILLS.filter(s => st[s].tried > 0).sort((a, b) => st[a].mastery - st[b].mastery).slice(0, 2).map(s => SKILL_NAMES[s]);
   const lv = LEVEL_UNITS.filter(lessonDone).length;
   return `Python Test Prep progress\nTest-ready: ${pct(overallReadiness())}%\nLessons read: ${lessons}/${TEST_UNITS.length}\nMock tests taken: ${tm.length}${best != null ? ` (best ${pct(best)}%)` : ''}\n` +
@@ -81,7 +83,7 @@ function HomeView() {
     h('div', { class: 'hero-text' },
       h('p', { class: 'eyebrow' }, '6th grade Python'),
       h('h1', null, first ? "Let's get you test-ready." : (ready >= .8 ? 'You are nearly test-ready!' : 'Welcome back. Keep going!')),
-      h('p', { class: 'lead' }, 'The test is built from four commands: ', h('code', null, 'print'), ' ', h('code', null, 'input'), ' ', h('code', null, 'int'), ' ', h('code', null, 'float'), '. Learn them, run real code, and practice until it feels automatic.'),
+      h('p', { class: 'lead' }, 'The test is built from four commands and loops: ', h('code', null, 'print'), ' ', h('code', null, 'input'), ' ', h('code', null, 'int'), ' ', h('code', null, 'float'), ' ', h('code', null, 'for'), ' ', h('code', null, 'while'), '. Learn them, run real code, and practice until it feels automatic.'),
       h('div', { class: 'hero-cta' }, h('a', { class: 'btn primary big', href: nxt.href }, (first ? 'Start Lesson 1' : 'Continue'), icon('arrow')), h('a', { class: 'btn on-dark big', href: '#/play' }, icon('code'), 'Playground'))),
     h('div', { class: 'hero-pip' }, h('div', { class: 'bubble' }, pipSays(first, ready, nxt)), Pip(ready >= .8 ? 'cheer' : 'happy', 170, 'Pip, your coding buddy'))));
   root.append(h('div', { class: 'stats' },
@@ -181,9 +183,9 @@ function TraceBlock(code, stdin) {
       const vars = (r.after || []).filter(v => true); const cur = new Map(vars.map(v => [v.name, v.repr]));
       const cell = h('td', { class: 'tr-vars' }, vars.length ? vars.map(v => h('span', { class: 'tr-var' + (prev.get(v.name) !== v.repr ? ' chg' : '') }, h('b', null, v.name), ' = ', h('span', { class: 'v-' + v.type }, v.repr))) : h('span', { class: 'muted' }, '—'));
       prev = cur;
-      return h('tr', null, h('td', { class: 'tr-n' }, String(i + 1)), h('td', { class: 'tr-line' }, h('span', { class: 'tr-ln' }, 'L' + r.line), h('code', null, (lines[r.line - 1] || '').trim())), cell, h('td', { class: 'tr-out' }, r.printed ? r.printed.replace(/\n$/, '').split('\n').join(' ⏎ ') : ''));
+      return h('tr', null, h('td', { class: 'tr-n' }, String(i + 1)), h('td', { class: 'tr-line' }, h('span', { class: 'tr-ln' }, 'L' + r.line), h('code', null, (lines[r.line - 1] || '').trim())), h('td', { class: 'tr-out' }, r.printed ? r.printed.replace(/\n$/, '').split('\n').join(' ⏎ ') : ''), cell);
     }));
-    slot.append(...[h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl trace-tbl' }, h('thead', null, h('tr', null, ['Step', 'Line that runs', 'Variables after it runs', 'Printed'].map(x => h('th', null, x)))), tb)),
+    slot.append(...[h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl trace-tbl' }, h('thead', null, h('tr', null, ['Step', 'Line that runs', 'Printed', 'Variables after it runs'].map(x => h('th', null, x)))), tb)),
       rows.length > show.length ? h('p', { class: 'muted small' }, `…and ${rows.length - show.length} more steps.`) : null,
       res.error ? h('p', { class: 'trace-err' }, 'Then it crashes: ' + res.error.type + ' on line ' + res.error.line) : null,
       h('button', { type: 'button', class: 'linkbtn small', onclick: () => { try { sessionStorage.setItem('pp.play', JSON.stringify({ code, stdin: stdin || [] })); } catch (e) {} location.hash = '#/play'; } }, 'Step through it yourself in the playground ↗')].filter(Boolean));
@@ -234,7 +236,7 @@ function LessonView(n) {
         $$('.opt', wrap).forEach(x => x.disabled = true);
         fb.className = 'quick-fb show ' + (good ? 'ok' : 'no'); fb.textContent = ''; fb.append(icon(good ? 'check' : 'bulb'), ' ' + (good ? 'Yes! ' : 'Not quite. ') + why);
       } }, h('span', { class: 'opt-n' }, String(k + 1)), h('span', { class: 'opt-t' }, opts[o]))));
-      root.append(h('div', { class: 'quick card' }, h('div', { class: 'quick-h' }, icon('bulb'), 'Quick check'), h('p', { class: 'q-prompt' }, q), wrap, fb));
+      root.append(h('div', { class: 'quick card' }, h('div', { class: 'quick-h' }, icon('bulb'), 'Quick check'), h('p', { class: 'q-prompt', html: q }), wrap, fb));
     }
   }
   const can = Store.data.lessons[n] && Store.data.lessons[n].can || [];
@@ -245,7 +247,7 @@ function LessonView(n) {
   root.append(h('section', { class: 'card cando' }, h('h2', null, 'Can you say yes to each?'),
     h('ul', { class: 'checks' }, L.cando.map((c, i) => h('li', null, h('label', null, h('input', { type: 'checkbox', checked: !!can[i], onchange: e => { can[i] = e.target.checked; Store.data.lessons[n] = Object.assign(Store.data.lessons[n] || {}, { can }); Store.save(); } }), h('span', null, c))))),
     h('div', { class: 'l-foot' }, markBtn, h('a', { class: 'btn primary big', href: '#/drill/' + n }, `Practice this lesson (${ITEMS.filter(i => i.unit === n).length} questions)`, icon('arrow'))),
-    nextL ? h('p', null, h('a', { href: '#/learn/' + nextL.n }, (n === TEST_UNITS[TEST_UNITS.length - 1] ? 'After the test: Level Up 1 · ' : n === 6 ? 'Going for an A+? ' : 'Next lesson: ') + nextL.title + ' →')) : h('p', null, 'You finished every lesson. Try a ', h('a', { href: '#/level' }, 'Level Up checkpoint test'), '.')));
+    nextL ? h('p', null, h('a', { href: '#/learn/' + nextL.n }, (n === TEST_UNITS[TEST_UNITS.length - 1] ? 'After the test: Level Up 1 · ' : nextN === 14 ? 'Going for an A+? ' : 'Next lesson: ') + nextL.title + ' →')) : h('p', null, 'You finished every lesson. Try a ', h('a', { href: '#/level' }, 'Level Up checkpoint test'), '.')));
   return root;
 }
 
@@ -312,10 +314,10 @@ function TestHubView() {
   const pm = pendingMock();
   if (pm) root.append(h('div', { class: 'card resume-card' }, h('h2', null, 'A test is waiting for you'), h('p', { class: 'muted' }, `${mockLabel(pm.track, pm.tier)} · ${pm.ids.length} questions. Your clock is ${pm.paused ? 'paused' : 'still running'}.`), h('a', { class: 'btn primary', href: mockHref(pm) }, icon('play'), 'Pick it back up')));
   const best = list => list.length ? pct(Math.max(...list.map(m => m.score / m.total))) + '%' : null;
-  const finals = Store.data.mocks.filter(m => m.track === 'final');
+  const finals = Store.data.mocks.filter(m => m.track === 'final'); const coachReady = coachPlan('test').ready;
   const rungs = [
-    { n: 1, hue: 'mint', title: 'Warm-up', dots: 1, sub: '10 questions · 12 min', text: 'Easy and medium questions only. Perfect for your first try or the morning of the test.', href: '#/test/10/warmup', best: best(tierMocks('warmup')), extra: ['#/test/20/warmup', 'Long warm-up · 20'] },
-    { n: 2, hue: 'sky', title: 'Standard', dots: 2, sub: '20 questions · 30 min', text: 'The real-test mix from every test lesson, loops included: predict, types, type it in, fill-in, find the crash, bug hunts and write the code.', href: '#/test/20', best: best(Store.data.mocks.filter(m => (m.track || 'test') === 'test' && (m.tier || 'standard') === 'standard')), extra: ['#/test/10', 'Mini · 10 questions'] },
+    { n: 1, hue: 'mint', title: 'Warm-up', dots: 1, sub: '10 questions · 12 min', text: 'Easy and medium questions only. Perfect for your first try or the morning of the test.', href: '#/test/10/warmup', best: best(tierMocks('warmup')), extra: ['#/test/20/warmup', 'Long warm-up · 20'], main: !coachReady, start: !coachReady },
+    { n: 2, hue: 'sky', title: 'Standard', dots: 2, sub: '20 questions · 30 min', text: 'The real-test mix from every test lesson, loops included: predict, types, type it in, fill-in, find the crash, bug hunts and write the code.', href: '#/test/20', best: best(Store.data.mocks.filter(m => (m.track || 'test') === 'test' && (m.tier || 'standard') === 'standard')), extra: ['#/test/10', 'Mini · 10 questions'], main: coachReady },
     { n: 3, hue: 'coral', title: 'Challenge', dots: 3, sub: '20 questions · 35 min', text: 'Medium and hard only, with the Exam Challenge traps. Score 80% here and the real test will feel easy.', href: '#/test/20/challenge', best: best(tierMocks('challenge')), extra: ['#/test/10/challenge', 'Mini challenge · 10'] },
     { n: 4, hue: 'violet', title: 'Final exam', dots: 3, sub: '30 questions · 50 min', text: 'Everything at once: the test basics, loops AND the Level Up topics. The boss level.', href: '#/final', best: best(finals) },
   ];
@@ -323,11 +325,11 @@ function TestHubView() {
     h('div', { class: 'focus-h' }, h('div', { class: 'rung-n', 'aria-hidden': 'true' }, icon('target')), h('div', null, h('h2', null, 'My focus test'), h('p', { class: 'muted small' }, '20 questions · 30 min · built just for you'))),
     h('p', null, 'Every test teaches Coach what you know. The questions you get right rest; the ones you miss come back, and your weakest skills get the most questions. The more tests you take, the sharper it gets.'),
     CoachCard('test'),
-    h('div', { class: 'hero-cta' }, h('a', { class: 'btn primary', href: '#/test/20/focus' }, 'Start my focus test'), h('a', { class: 'btn ghost', href: '#/test/10/focus' }, 'Short focus · 10'))));
+    h('div', { class: 'hero-cta' }, h('a', { class: 'btn' + (coachReady ? ' primary' : ''), href: '#/test/20/focus' }, 'Start my focus test'), h('a', { class: 'btn ghost', href: '#/test/10/focus' }, 'Short focus · 10'))));
   root.append(h('h2', { class: 'sec-t' }, 'The test ladder'));
   root.append(h('ol', { class: 'ladder' }, rungs.map(r => h('li', { class: 'card rung' + (r.main ? ' main' : ''), style: `--acc:var(--${r.hue});--acc-soft:var(--${r.hue}-soft);--acc-ink:var(--${r.hue}-ink)` },
     h('div', { class: 'rung-n', 'aria-hidden': 'true' }, String(r.n)),
-    h('div', { class: 'rung-body' }, h('h2', null, r.title, ' ', h('span', { class: 'chip lvl', 'aria-label': 'difficulty ' + r.dots + ' of 3' }, '●'.repeat(r.dots) + '○'.repeat(3 - r.dots))), h('p', { class: 'muted small' }, r.sub + (r.best ? ` · best ${r.best}` : '')), h('p', null, r.text),
+    h('div', { class: 'rung-body' }, h('h2', null, r.title, ' ', r.start ? h('span', { class: 'chip done' }, 'Start here') : null, ' ', h('span', { class: 'chip lvl', 'aria-label': 'difficulty ' + r.dots + ' of 3' }, '●'.repeat(r.dots) + '○'.repeat(3 - r.dots))), h('p', { class: 'muted small' }, r.sub + (r.best ? ` · best ${r.best}` : '')), h('p', null, r.text),
       h('div', { class: 'hero-cta' }, h('a', { class: 'btn' + (r.main ? ' primary' : ''), href: r.href }, 'Start ' + r.title.toLowerCase()), r.extra ? h('a', { class: 'btn ghost', href: r.extra[0] }, r.extra[1]) : null))))));
   const tm = testMocks();
   if (tm.length) root.append(h('div', { class: 'card' }, h('h2', null, 'Your scores'), h('div', { class: 'spark' }, tm.slice(-12).map(m => h('div', { class: 'spark-col', title: `${mockLabel(m.track || 'test', m.tier)}: ${m.score}/${m.total}` }, h('i', { style: `height:${Math.max(6, pct(m.score / m.total))}%` }), h('span', null, pct(m.score / m.total) + '%'))))));

@@ -13,6 +13,7 @@ L(14, 'Exam Challenge: traps & pro moves', '🏆', 30,
      ['<code>%</code>', 'remainder', '<code>7 % 2</code>', '1', 'what is left over: 7 - 3 * 2 = 1'],
      ['<code>**</code>', 'power', '<code>2 ** 3</code>', '8', '2 * 2 * 2'],
      ['<code>//</code> with a negative', '', '<code>-7 // 2</code>', '-4', '-3.5 rounded DOWN is -4 (not -3!)'],
+     ['<code>%</code> with a negative', '', '<code>-7 % 2</code>', '1', '// gave -4, and -4 * 2 = -8, so what is left is -7 - (-8) = 1. With a positive number after %, the remainder is never negative'],
      ['<code>//</code> and <code>%</code> with a float', '', '<code>7.5 // 2</code>', '3.0', 'a float in, a float out']]),
   ('rule', 'The order of operations (memorise the ladder)',
    '1) <b>Brackets</b> <code>( )</code> &nbsp;→&nbsp; 2) <b>power</b> <code>**</code> &nbsp;→&nbsp; 3) a <b>minus sign</b> in front, like <code>-3</code> &nbsp;→&nbsp; 4) <code>*</code> <code>/</code> <code>//</code> <code>%</code> &nbsp;→&nbsp; 5) <code>+</code> <code>-</code><br>'

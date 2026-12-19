@@ -68,13 +68,13 @@ async function route() {
     else if (a === 'endless') { node = await EndlessSession(12); isSession = true; }
     else if (a === 'sprint') { node = await TypeSprint(); isSession = true; }
     else if (a === 'test' || a === 'leveltest') {
-      const track = a === 'test' ? 'test' : 'level'; const tier = MOCK_TIERS[c] ? c : 'standard'; const size = +b >= 20 ? 20 : 10;
+      const track = a === 'test' ? 'test' : 'level'; const tier = track === 'test' && ['warmup', 'challenge', 'focus'].includes(c) ? c : 'standard'; /* tiers exist only on the test track */ const size = +b >= 20 ? 20 : 10;
       const mins = track === 'test' ? MOCK_TIERS[tier].mins(size) : (size >= 20 ? 40 : 20);
-      title = mockLabel(track, tier);
+      { const sv = pendingMock(); title = sv ? mockLabel(sv.track, sv.tier) : mockLabel(track, tier); }
       if (a === 'test' && !b) { title = 'Mock tests'; node = TestHubView(); }
       else { node = openMock({ n: size, minutes: mins, track, tier }); isSession = true; }
     }
-    else if (a === 'final') { title = 'Final exam'; node = openMock({ n: 30, minutes: 50, track: 'final', tier: 'final' }); isSession = true; }
+    else if (a === 'final') { const sv = pendingMock(); title = sv ? mockLabel(sv.track, sv.tier) : 'Final exam'; node = openMock({ n: 30, minutes: 50, track: 'final', tier: 'final' }); isSession = true; }
     else if (a === 'play') { node = PlayView(); title = 'Playground'; }
     else if (a === 'words') { node = WordsView(); title = 'Python words'; }
     else if (a === 'cheat') { node = CheatView(b); title = 'Cheat sheet'; }

@@ -19,7 +19,7 @@ out(U, 'for i in range(1, 4):\n    print(i * 10)', ['0\n10\n20', '10\n20\n30\n40
     'range(1, 4) gives i = 1, 2, 3. Each round prints i * 10, which is 10, 20, 30.', skill=S, level=1)
 out(U, 'count = 0\nfor ch in "banana":\n    count += 1\nprint(count)', ['5', '1', 'banana'],
     '"banana" has 6 letters, so the loop runs 6 times and count += 1 adds 1 each time: count ends at 6.', skill=S, level=1)
-out(U, 'for i in range(3):\nprint("Hello")', ['Hello\nHello\nHello', 'Hello', 'Error: SyntaxError'],
+out(U, 'for i in range(3):\nprint("Hello")', ['Hello\nHello\nHello', 'Hello', 'Error: NameError'],
     'The line after for ...: must be indented to be the loop body. Here it is not, so Python refuses to start and reports IndentationError.', skill=S, level=1)
 # ---- level 2
 out(U, 'print("start")\nfor i in range(0):\n    print(i)\nprint("end")', ['start\n0\nend', 'start\n0\n1\nend', 'end'],
@@ -162,7 +162,7 @@ write(U, 'Read a whole number <b>N</b> and print <b>I love Python</b> N times, o
       'for i in range(n) runs the indented print exactly n times. For n = 0 the range is empty, so nothing is printed.', skill=S, level=1,
       alts=['n = int(input())\ni = 0\nwhile i < n:\n    print("I love Python")\n    i += 1'],
       must=LOOP, starter='n = int(input())\n')
-write(U, 'Read a word and print each of its letters on its own line. (Python prints P, y, t, h, o, n.)',
+write(U, 'Read a word and print each of its letters on its own line. If the user types Python, your program prints P, y, t, h, o and n, one per line.',
       'word = input()\nfor ch in word:\n    print(ch)',
       [['Python'], ['a'], ['loop'], ['Hi there']],
       ['for ch in word: gives you one letter at a time.', 'print(ch) inside the loop.'],
@@ -241,3 +241,17 @@ know(U, 'What does <code>break</code> do inside a loop?', ['It leaves the loop r
 know(U, 'How many lines does this print?', ['12 lines', '7 lines', '4 lines', '3 lines'],
      'The inner loop prints 4 lines, and the outer loop runs it 3 times: 3 x 4 = 12 lines. With nested loops you MULTIPLY the rounds, you do not add them.', skill=S, level=3,
      code='for i in range(3):\n    for j in range(4):\n        print(i, j)')
+
+# ---- review additions: the sentinel loop ("until the user types 0") and range() with a float ----
+out(U, 'total = 0\nx = int(input())\nwhile x != 0:\n    total += x\n    x = int(input())\nprint(total)', ['4', '0', '6\n0'],
+    'The first input (4) is read BEFORE the loop. 4 != 0, so total becomes 4 and the next input (2) is read at the END of the body. Then 0 arrives, 0 != 0 is False, the loop stops and 6 is printed once.',
+    stdin=['4', '2', '0'], skill=S, level=3)
+line(U, 'n = float(input())\nfor i in range(n):\n    print(i)', 'float(input()) turns "4" into 4.0, a float. range() only takes whole numbers (int), so line 2 crashes with TypeError. Use int(input()) for a number of rounds.',
+     stdin=['4'], skill=S, level=2)
+write(U, 'Keep reading whole numbers until the user types <b>0</b>. Then print how many numbers were typed (do not count the 0). Example: 5, 8, 0 prints 2.',
+      'count = 0\nx = int(input())\nwhile x != 0:\n    count += 1\n    x = int(input())\nprint(count)',
+      [['5', '8', '0'], ['0'], ['7', '0'], ['1', '2', '3', '4', '0']],
+      ['Read the first number BEFORE the loop.', 'while x != 0: keeps going until a 0 arrives.', 'At the END of the body read the next number, or the loop never ends.'],
+      'Read once before the loop, then again at the end of every round. If the very first number is 0, the loop body never runs and 0 is printed.',
+      skill=S, level=3, must=[[r'\bwhile\b', 'Use a while loop: you do not know how many numbers will come.']],
+      starter='count = 0\nx = int(input())\n')

@@ -14,7 +14,7 @@ L(16, 'Loops for the test: for, range, while', '🔁', 35,
    'The <b>loop variable</b> <code>n</code> gets a <b>new value every round</b>: 0, then 1, then 2.<br>'
    'The first line that is <b>not</b> indented is <b>after</b> the loop: it runs <b>once</b>, when the loop is finished.'),
   ('trap', '<b>Indentation decides what repeats.</b> Indented = inside the loop = runs every round. Not indented = after the loop = runs once. '
-   'Forget to indent the body and Python stops with <b>IndentationError</b>. Forget the colon at the end of the <code>for</code> line and you get <b>SyntaxError</b>.'),
+   'Forget to indent the body and Python stops with <b>IndentationError</b>. Forget the colon at the end of the <code>for</code> line and you get <b>SyntaxError</b>. (IndentationError is a special kind of SyntaxError: both stop Python before a single line runs.)'),
   ('h', 'range(): which numbers does it make?'),
   ('table', ['Code', 'Numbers it makes', 'How many rounds', 'Why'], [
      ['<code>range(4)</code>', '0 1 2 3', '4', 'starts at 0, stops BEFORE 4'],
@@ -61,13 +61,17 @@ L(16, 'Loops for the test: for, range, while', '🔁', 35,
   ('trap', '<b>Infinite loops:</b> if nothing inside the loop changes <code>n</code>, then <code>n &lt; 20</code> stays True forever and the program never ends (no error message, it just keeps going). '
    'Also watch <code>&lt;</code> vs <code>&lt;=</code>: <code>while n &lt; 5</code> stops before 5, <code>while n &lt;= 5</code> still runs when n is 5. '
    'And <code>while n = 5:</code> is a SyntaxError: comparing needs <code>==</code>.'),
+  ('h', 'Keep going until the user types 0'),
+  ('p', 'A favourite test question: "keep reading numbers until the user types 0, then print the total". You do not know how many numbers will come, so this is a job for <b>while</b>.'),
+  ('trace', 'total = 0\nx = int(input())\nwhile x != 0:\n    total += x\n    x = int(input())\nprint("Total:", total)', ['5', '3', '0']),
+  ('rule', 'Read twice: before the loop and at the end', 'Read the <b>first</b> value <b>before</b> the loop, so the condition has something to check. Read the <b>next</b> value as the <b>last line of the body</b>. Forget the second read and x never changes: an infinite loop.'),
   ('h', 'Loops with input(), one-line printing, nested loops and break'),
   ('try', 'n = int(input())\ntotal = 0\nfor i in range(n):\n    x = int(input())\n    total += x\n    print(total, end=" ")\nprint()\nprint("Final total:", total)', ['3', '10', '5', '20'],
    'The FIRST input (3) says how many numbers come next, then the loop reads one number per round. <code>end=" "</code> keeps the running totals on one line. '
    'Try 2, 7, 8. What does 0 do? Remember: <code>range()</code> needs a whole number, so use <code>int(input())</code>, never just <code>input()</code>.'),
   ('try', 'for row in range(1, 4):\n    for col in range(row):\n        print("*", end="")\n    print()\n\nfor i in range(1, 10):\n    print(i)\n    break\nprint("done")', [],
    'A <b>nested loop</b> is a loop inside a loop: for every round of <code>row</code>, the inner loop runs completely, and the empty <code>print()</code> ends the line. '
-   'The second loop shows <b>break</b>: it leaves the loop at once, so only 1 is printed. (You will mostly use break together with <code>if</code> later.)'),
+   'The second loop shows <b>break</b>: it leaves the loop at once, so only 1 is printed and the other 8 rounds never happen. Remember: break leaves the WHOLE loop, not just one round.'),
   ('table', ['Mistake', 'What happens'], [
      ['<code>for i in range(3)</code> (no colon)', 'SyntaxError'],
      ['Loop body not indented', 'IndentationError'],

@@ -26,7 +26,7 @@ const URL = 'file://' + path.resolve(__dirname, '../index.html');
     console.log(JSON.stringify(r, null, 1));
     ok(r.right === 25 && r.missedN === 25, 'simulated kid: 25 of 50 right');
     ok(r.std.known < r.knownShareRandom * 0.5, `standard test: known questions are rested (${(r.std.known * 100).toFixed(1)}% vs ${(r.knownShareRandom * 100).toFixed(1)}% if random)`);
-    ok(r.std.weak > r.baseWeak * 1.3, `standard test: weak skills get more questions (${(r.std.weak * 100).toFixed(0)}% vs ${(r.baseWeak * 100).toFixed(0)}% before)`);
+    ok(r.std.weak > r.baseWeak * 1.08 && r.std.weak < r.focus.weak, `standard test: a gentle tilt to weak skills, less than a focus test (${(r.std.weak * 100).toFixed(0)}% vs ${(r.baseWeak * 100).toFixed(0)}% before)`);
     ok(r.focus.weak > r.std.weak && r.focus.weak >= 0.5, `focus test: mostly weak skills (${(r.focus.weak * 100).toFixed(0)}%)`);
     ok(r.focus.missed > 0.15, `focus test: missed questions come back (${(r.focus.missed * 100).toFixed(0)}% of questions)`);
     ok(r.focus.known < 0.03, `focus test: almost no already-known questions (${(r.focus.known * 100).toFixed(1)}%)`);

@@ -564,3 +564,7 @@ body.in-session .foot{display:none}
 .coach-list{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.coach-list li{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .chip.need{background:var(--coral-soft);color:var(--coral-ink)}
 .coach-card h3{display:flex;align-items:center;gap:8px;margin-top:0}.coach-card h3 svg{width:22px;height:22px}
+.w-jump{width:100%;display:flex;flex-wrap:wrap;gap:6px}.w-jump .chip{min-height:36px}
+.summary .coach,.summary .coach-card{text-align:left}.coach-list li .chip{flex:none}
+.tbl td code{white-space:nowrap}
+.words h2.sec-t{scroll-margin-top:150px}

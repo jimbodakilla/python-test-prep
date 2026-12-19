@@ -6,7 +6,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   try {
     await p.viewport(1200, 900); await p.goto(URL);
     // 1. every lesson renders; trace tables fill
-    for (const n of [7, 8, 9, 10, 11, 12, 13]) {
+    for (const n of [7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
       await p.eval(`location.hash='#/learn/${n}'`); await p.wait(900);
       const r = await p.eval(`({h1:document.querySelector('h1')?.textContent, tries:document.querySelectorAll('.try .playground').length, traces:document.querySelectorAll('.trace').length,
         traceRows:[...document.querySelectorAll('.trace-tbl tbody')].map(t=>t.rows.length), shows:document.querySelectorAll('.show').length, branches:document.querySelectorAll('.branch').length, quicks:document.querySelectorAll('.quick').length})`);
@@ -49,6 +49,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(true, 'unattended infinite loop is stopped by the time limit with an explanation');
     // 7. lesson 9 screenshot
     await p.eval('location.hash="#/learn/9"'); await p.wait(900); await p.eval('document.querySelector(".trace").scrollIntoView()'); await p.wait(200); await p.shot(OUT + '/lesson9.png');
+    // review regressions: trace values are in step with the line that ran, quick checks render HTML, the round size never grows
+    const tr = await p.eval(`buildTrace("total = 0\\nfor x in range(1, 3):\\n    total += x\\nprint(total)").then(r => r.rows.map(x => (x.after || []).map(v => v.name + '=' + v.repr).join(' ')))`);
+    ok(JSON.stringify(tr.slice(0, 3)) === JSON.stringify(['total=0', 'total=0 x=1', 'total=1 x=1']), 'trace table: x appears only after the for line, values in step ' + JSON.stringify(tr.slice(0, 3)));
+    await p.eval(`location.hash='#/learn/16'`); await p.wait(900);
+    ok(await p.eval(`[...document.querySelectorAll('.quick .q-prompt')].every(q => !/<code>|&lt;|&gt;/.test(q.textContent)) && document.querySelectorAll('.quick .q-prompt code').length > 0`), 'quick-check prompts render code, not raw HTML');
+    await p.eval(`location.hash='#/drill/16'`); await p.wait(900);
+    const before = await p.eval(`document.querySelector('.sess-prog span').textContent`);
+    await p.eval(`(() => { const o = [...document.querySelectorAll('.opt')]; if (o.length) o[o.length - 1].click(); })()`); await p.wait(150);
+    await p.eval(`[...document.querySelectorAll('button')].find(b => /^Check/.test(b.textContent))?.click()`); await p.wait(400);
+    ok(/\/ 14\b/.test(before) && /\/ 14\b/.test(await p.eval(`document.querySelector('.sess-prog span').textContent`)), 'drill total stays 14 after an answer: ' + before);
     const bad = p.logs.filter(l => ['error', 'exception'].includes(l.type)); ok(bad.length === 0, 'no console errors ' + JSON.stringify(bad.slice(0, 3)));
   } catch (e) { console.log('CRASH', e.message); fails++; } finally { p.close(); b.kill(); }
   console.log(fails ? `\n${fails} FAILURES` : '\nALL LEVEL E2E PASSED'); process.exit(fails ? 1 : 0);

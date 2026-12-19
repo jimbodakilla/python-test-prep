@@ -671,6 +671,12 @@ function typeErr(op, l, r) {
   return new PyError('TypeError', `unsupported operand type(s) for ${shown}: '${ln}' and '${rn}'`);
 }
 
+/* x ** -n: V8's Math.pow(25, -2) is 0.0015999999999999999, CPython says 0.0016. When x ** n is an exact whole number,
+   1 / (x ** n) is correctly rounded, which is what CPython prints. Everything else keeps Math.pow. */
+function negPow(x, y) {
+  if (y < 0 && Number.isInteger(y) && Number.isInteger(x)) { const d = Math.pow(x, -y); if (Number.isSafeInteger(d)) return 1 / d; }
+  return Math.pow(x, y);
+}
 function binop(op, l, r) {
   if (op === '+') {
     if (typeof l === 'string' && typeof r === 'string') return l + r;
@@ -706,7 +712,7 @@ function binop(op, l, r) {
           return a ** b;
         }
         if (a === 0n) throw new PyError('ZeroDivisionError', 'zero to a negative power');
-        return new PyFloat(Math.pow(bigToNum(a), Number(b)));
+        return new PyFloat(negPow(bigToNum(a), Number(b)));
     }
   }
   const x = l instanceof PyFloat ? l.v : bigToNum(toBig(l)), y = r instanceof PyFloat ? r.v : bigToNum(toBig(r));
@@ -718,7 +724,7 @@ function binop(op, l, r) {
     case '**': {
       if (x === 0 && y < 0) throw new PyError('ZeroDivisionError', 'zero to a negative power');
       if (x < 0 && !Number.isInteger(y)) throw NIC('That would give a complex number, which is not part of this course');
-      const p = Math.pow(x, y);
+      const p = negPow(x, y);
       if (!Number.isFinite(p) && Number.isFinite(x) && Number.isFinite(y)) throw new PyError('OverflowError', "(34, 'Numerical result out of range')");
       return new PyFloat(p);
     }
@@ -1282,7 +1288,7 @@ async function run(code, io) {
         case 'for': {
           const it = await ev(st.iter);
           for (const v of iterate(it)) {
-            await tick(); assignName(st.var, v); await stepHook(st.line);
+            await tick(); await stepHook(st.line); assignName(st.var, v);   // report the line BEFORE it binds the loop variable, like every other statement (keeps trace tables in sync)
             const r = await loopBody(st.body);
             if (r === BREAK) return; if (r !== undefined) return r;
           }

@@ -50,7 +50,7 @@ const STUDY_TIPS = [
 function WordsView() {
   Store.data.visited.words = 1; Store.save();
   const root = h('div', { class: 'words' }, h('div', { class: 'page-h' }, h('h1', null, 'Python words explained'), h('p', { class: 'muted' }, 'Every word you will meet, in plain English, with a tiny example and what it prints.')));
-  const q = h('input', { type: 'search', class: 'w-search', placeholder: 'Find a word… (try "loop" or "error")', 'aria-label': 'Find a word' });
+  const q = h('input', { type: 'search', class: 'w-search', placeholder: 'Find a word…', 'aria-label': 'Find a word' });
   const count = h('p', { class: 'muted small', 'aria-live': 'polite' });
   const groups = [...new Set(GLOSSARY.map(w => w[0]))];
   const body = h('div');
@@ -68,7 +68,8 @@ function WordsView() {
     if (!n) body.append(h('p', { class: 'muted' }, 'No word matches that. Try a shorter search.'));
   };
   q.addEventListener('input', draw); draw();
-  root.append(h('div', { class: 'card w-tools' }, q, count), body,
+  const jump = h('nav', { class: 'chips w-jump', 'aria-label': 'Jump to a group' }, groups.map(g => h('a', { class: 'chip', href: '#/words', onclick: ev => { ev.preventDefault(); const t = [...$$('.words h2.sec-t')].find(x => x.textContent === g); if (t) t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }, g)));
+  root.append(h('div', { class: 'card w-tools' }, q, count, jump), body,
     h('section', { class: 'card tips' }, h('h2', null, 'How to study smart'), h('ol', null, STUDY_TIPS.map(([t, d]) => h('li', null, h('b', null, t + '. '), d)))),
     h('p', { class: 'muted center' }, h('a', { href: '#/cheat' }, 'Cheat sheet'), ' · ', h('a', { href: '#/test' }, 'Mock tests')));
   return root;

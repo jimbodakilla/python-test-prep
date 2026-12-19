@@ -8,7 +8,7 @@ const SKILL_NAMES = D.skills;
 const CORE_SKILLS = D.testSkills, LEVEL_SKILLS = D.levelSkills, ALL_SKILLS = [...D.testSkills, ...D.levelSkills];
 const UNITS = D.units, unitTrack = u => (UNITS[u] || { track: 'level' }).track, unitTitle = u => (UNITS[u] || {}).title || '';
 const TEST_UNITS = Object.keys(UNITS).map(Number).filter(u => UNITS[u].track === 'test'), LEVEL_UNITS = Object.keys(UNITS).map(Number).filter(u => UNITS[u].track === 'level');
-/* internal unit ids are not display numbers: unit 14 (Exam Challenge) is test lesson 7, unit 15 is Level Up 8 */
+/* internal unit ids are not display numbers: unit 16 (loops) is test lesson 7, unit 14 (Exam Challenge) is lesson 8, unit 15 is Level Up 8 */
 TEST_UNITS.sort((a, b) => (a === 14) - (b === 14) || a - b);   // Exam Challenge is always the last test lesson
 const unitNum = u => (unitTrack(u) === 'test' ? TEST_UNITS : LEVEL_UNITS).indexOf(u) + 1;
 const unitLabel = u => (unitTrack(u) === 'test' ? 'Unit ' : 'Level Up ') + unitNum(u);
@@ -80,7 +80,8 @@ const Store = {
   record(id, ok) {
     if (String(id)[0] === 'g') return;            // generated questions are not tracked
     const r = this.data.items[id] || { n: 0, right: 0, ever: false };
-    r.n++; if (ok) { r.right++; r.ever = true; } r.last = ok; r.streak = ok ? (r.streak || 0) + 1 : 0; r.ts = Date.now();   // streak feeds Coach (src/coach.js)
+    const prev = r.streak != null ? r.streak : r.last ? Math.min(r.right || 1, 2) : 0;   // old records have no streak yet
+    r.n++; if (ok) { r.right++; r.ever = true; } r.last = ok; r.streak = ok ? prev + 1 : 0; r.ts = Date.now();   // streak feeds Coach (src/coach.js)
     this.data.items[id] = r; this.markDay(); this.save();
   },
   markDay() { const t = dayKey(new Date()); if (!this.data.days.includes(t)) { this.data.days.push(t); this.data.days = this.data.days.slice(-120); } },
@@ -426,7 +427,7 @@ const BADGES = [
   { id: 'speed', name: 'Speed Demon', icon: 'bolt', hue: 'sun', hint: 'Score 15 in a Type Sprint.', test: () => (Store.data.best.type || 0) >= 15 },
   { id: 'bug', name: 'Bug Squasher', icon: 'bug', hue: 'coral', hint: 'Fix 8 broken programs.', test: () => solvedCount('fix') >= 8 },
   { id: 'writer', name: 'Code Writer', icon: 'pencil', hue: 'violet', hint: 'Write 5 programs that pass.', test: () => solvedCount('write') >= 5 },
-  { id: 'ready', name: 'Test Ready', icon: 'trophy', hue: 'sun', hint: 'Score 80% or more on a mock test.', test: () => Store.data.mocks.some(m => (m.track || 'test') === 'test' && m.total >= 10 && m.score / m.total >= 0.8) },
+  { id: 'ready', name: 'Test Ready', icon: 'trophy', hue: 'sun', hint: 'Score 80% or more on a standard or challenge mock test.', test: () => Store.data.mocks.some(m => (m.track || 'test') === 'test' && !['warmup', 'focus'].includes(m.tier) && m.total >= 10 && m.score / m.total >= 0.8) },
   { id: 'days3', name: '3-Day Streak', icon: 'flame', hue: 'coral', hint: 'Practice on 3 days in a row.', test: () => dayStreak() >= 3 || Store.data.days.length >= 3 && maxDayRun() >= 3 },
   { id: 'u7', name: 'Text Wizard', icon: 'pencil', hue: 'sky', hint: 'Reach 80% in Level Up 1.', test: () => unitMastered(7) },
   { id: 'u8', name: 'Decision Maker', icon: 'shuffle', hue: 'violet', hint: 'Reach 80% in Level Up 2: if / else.', test: () => unitMastered(8) },
