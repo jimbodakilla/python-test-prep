@@ -49,6 +49,38 @@ function stdinNote(stdin) {
     stdin.map((s, i) => h('span', { class: 'sn-chip' }, h('code', null, s === '' ? '(just Enter)' : s), i < stdin.length - 1 ? h('span', { class: 'sn-then' }, 'then') : null)));
 }
 
+/* Teacher voice: some older explanations only state the answer ("Python prints: 3.0 27").
+   When an explanation is thin, add the ONE rule the code depends on, picked from what the code actually uses. */
+const WHY_RULES = [
+  [c => /[^/]\/[^/]/.test(c), 'Remember: / always gives a float (a decimal number), even when it divides evenly: 8 / 2 is 4.0.'],
+  [c => /\/\//.test(c), 'Remember: // divides and throws away the decimal part: 7 // 2 is 3.'],
+  [c => /[^%]%[^%]/.test(c) && !/%\(/.test(c), 'Remember: % gives the remainder, what is left over: 7 % 3 is 1.'],
+  [c => /\brange\(/.test(c), 'Remember: range stops BEFORE the stop number: range(1, 4) is 1, 2, 3.'],
+  [c => /\binput\(/.test(c) && !/\b(int|float)\(\s*input/.test(c), 'Remember: input() always gives text (str), even when you type digits.'],
+  [c => /\bint\(/.test(c), 'Remember: int() makes a whole number. From a float it chops the decimals; from text like "3.5" it crashes.'],
+  [c => /\bfloat\(/.test(c), 'Remember: float() always gives a decimal number: float("4") is 4.0.'],
+  [c => /end\s*=/.test(c), 'Remember: end= replaces the new line at the end of print, so the next print continues on the same line.'],
+  [c => /sep\s*=/.test(c), 'Remember: sep= is what print puts BETWEEN the things, instead of a space.'],
+  [c => /"\s*\*\s*\d|\d\s*\*\s*"/.test(c), 'Remember: text * whole number repeats the text.'],
+  [c => /"\s*\+|\+\s*"/.test(c), 'Remember: + glues text with no space. A comma in print adds a space.'],
+  [c => /print\([^()]*,/.test(c), 'Remember: a comma in print puts one space between the things.'],   // only a comma that belongs to print itself
+];
+const ERR_RULES = {
+  TypeError: 'Remember: TypeError means two types that do not mix, like text + number. Use a comma, str() or int().',
+  ValueError: 'Remember: ValueError means int() or float() got text that is not a number, like "abc" or int("3.5").',
+  ZeroDivisionError: 'Remember: dividing by zero (/ or // or %) always crashes, before anything is printed on that line.',
+  NameError: 'Remember: NameError means Python does not know that name: a typo, a capital letter, or text without quotes.',
+  SyntaxError: 'Remember: SyntaxError means Python cannot even read the line: a missing quote, bracket or colon.',
+  IndentationError: 'Remember: IndentationError means the spaces at the start of a line are wrong.',
+};
+function whyHtml(it) {
+  const base = esc(it.why); const core = it.why.replace(/ ?Python (prints|crashes with)[\s\S]*$/, '');
+  if (core.length >= 45 || !it.code) return '<b>Why:</b> ' + base;
+  const key = it.kind === 'out' ? it.options[0] : it.kind === 'line' ? 'Error: ' + (it.errtype || '') : '';
+  const err = (key.match(/Error: (\w+)/) || [])[1];
+  const rule = err && ERR_RULES[err] ? [null, ERR_RULES[err]] : WHY_RULES.find(([t]) => t(it.code));
+  return '<b>Why:</b> ' + base + (rule ? ' <span class="why-rule">' + esc(rule[1]) + '</span>' : '');
+}
 function promptText(it) {
   switch (it.kind) {
     case 'out': return it.options.some(o => /Error: /.test(o)) ? 'What happens when this program runs?' : 'What does this program print?';
@@ -104,7 +136,7 @@ function QView(inst, { mode = 'practice', onChange } = {}) {
     it.unit === 14 ? h('span', { class: 'chip bonus' }, 'Exam Challenge') : null,
     Store.data.items[it.id] && !Store.data.items[it.id].last ? h('span', { class: 'chip need' }, 'You missed this before') : null,
     h('span', { class: 'chip lvl', title: 'Difficulty', 'aria-label': 'difficulty ' + it.level }, '●'.repeat(it.level) + '○'.repeat(3 - it.level)));
-  root.append(head, h('h2', { class: 'q-prompt', html: kind === 'fix' || kind === 'write' ? '' : null }, kind === 'fix' ? null : promptText(it)));
+  root.append(head, h('h2', { class: 'q-prompt', html: kind === 'fix' || kind === 'write' ? '' : kind === 'know' ? it.q : null }, kind === 'fix' || kind === 'know' ? null : promptText(it)));   // concept questions may hold <code>
   if (kind === 'write') $('.q-prompt', root).innerHTML = 'Write the code: ' + it.prompt;
   if (kind === 'fix') $('.q-prompt', root).innerHTML = 'Bug hunt: ' + it.prompt;
   let body, api = {};
@@ -240,7 +272,7 @@ async function feedbackNode(inst, view, gr, { first = true, streak = 0 } = {}) {
     box.append(h('div', { class: 'fb-ans' }, h('span', { class: 'fb-l' }, 'Correct answer'), h('div', { class: 'fb-v' }, optLabel(view.correctText()))));
     if (it.kind === 'typed') box.append(h('div', { class: 'fb-ans' }, h('span', { class: 'fb-l' }, 'You typed'), h('div', { class: 'fb-v' }, inst.text || '(nothing)')));
   }
-  box.append(h('p', { class: 'fb-why', html: '<b>Why:</b> ' + esc(it.why) }));
+  box.append(h('p', { class: 'fb-why', html: whyHtml(it) }));
   // "show me" - run the real program
   const runnable = ['out', 'typed', 'ty', 'line', 'fill'].includes(it.kind) || (it.kind === 'know' && it.code);
   if (runnable) {
@@ -326,7 +358,7 @@ function PracticeSession({ title, items, backHref = '#/practice', backLabel = 'P
         if (first || !results.find(r => r.id === inst.item.id)) {
           results.push({ id: inst.item.id, ok: g.ok && first, item: inst.item });
         }
-        Store.record(inst.item.id, g.ok);
+        Store.record(inst.item.id, g.ok, { helped: !first });
         let gainNow = 0;
         if (g.ok) { streak++; bestStreak = Math.max(bestStreak, streak); gainNow = xpFor(inst.item, first); xp += gainNow; Store.addXp(gainNow); if (bestStreak > Store.data.bestStreak) { Store.data.bestStreak = bestStreak; Store.save(); } } else streak = 0;
         if (!g.ok && !retried.has(inst.item.id)) { retried.add(inst.item.id); queue.push(makeInst(inst.item)); }   // fresh instance comes back at the end
@@ -370,7 +402,7 @@ function PracticeSession({ title, items, backHref = '#/practice', backLabel = 'P
       h('div', { class: 'sum-score' }, statTile('check', 'mint', 'Right first try', `${firstTry} / ${n}`), statTile('flame', 'coral', 'Best streak', String(bestStreak)), statTile('star', 'sun', 'XP earned', '+' + xp)),
       badgeShelf(earned),
       h('h3', null, 'By skill'), skillBars(bySkill),
-      missed.length ? h('div', { class: 'missed' }, h('h3', null, 'Ones to look at again'), missed.map(it => h('div', { class: 'missed-item' }, h('span', { class: 'chip' }, KIND_LABEL[it.kind]), h('code', null, plainText(it.code || it.expr || it.prompt || it.q || '').split('\n')[0].slice(0, 60))))) : h('p', { class: 'good-line' }, 'Perfect round! Try a harder mix or the mock test.'),
+      missed.length ? h('div', { class: 'missed' }, h('h3', null, 'Ones to look at again'), missed.map(it => h('div', { class: 'missed-item' }, h('span', { class: 'chip' }, KIND_LABEL[it.kind]), h('code', null, plainText(it.code || it.expr || it.prompt || it.q || '').split('\n')[0].replace(/^(.{57}).{4,}$/, '$1…'))))) : h('p', { class: 'good-line' }, 'Perfect round! Try a harder mix or the mock test.'),
       h('div', { class: 'sum-actions' },
         missed.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => startItems('Retry my misses', missed, { kind: 'retry' }) }, icon('reset'), `Retry ${missed.length} missed`) : null,
         h('a', { class: 'btn', href: backHref }, icon('back'), backLabel),
@@ -480,7 +512,20 @@ function buildMock(n, track = 'test', tier = 'standard') {
   for (const it of shuffle(ITEMS.filter(i => inMockTrack(i, track) && (track !== 'level' || i.unit >= 8) && kindsUsed.has(i.kind) && !['fix', 'write'].includes(i.kind) && lv.includes(i.level)))) {
     if (uniq.length >= chosen.length) break; const sg = itemSig(it); if (seen.has(sg)) continue; seen.add(sg); uniq.push(it);
   }
-  return uniq.sort((a, b) => order[a.kind] - order[b.kind] || a.level - b.level);
+  // choice-style questions first, mixed so the same kind never runs long; then code questions
+  const quick = uniq.filter(i => order[i.kind] < 5).sort((a, b) => a.level - b.level || (R() - .5));
+  const slow = uniq.filter(i => order[i.kind] >= 5).sort((a, b) => order[a.kind] - order[b.kind] || a.level - b.level);
+  return [...spreadKinds(quick), ...slow];
+}
+// reorder so no kind appears more than twice in a row (keeps the easy-to-hard drift)
+function spreadKinds(list) {
+  const left = [...list], out = [];
+  while (left.length) {
+    const n = out.length, run = n >= 2 && out[n - 1].kind === out[n - 2].kind ? out[n - 1].kind : null;
+    let k = run ? left.findIndex(i => i.kind !== run) : 0; if (k < 0) k = 0;
+    out.push(left.splice(k, 1)[0]);
+  }
+  return out;
 }
 
 /* teacher voice: one concrete next step after a test, so a score turns into a plan */
@@ -623,7 +668,7 @@ function MockTest({ n = 20, minutes = 30, track = 'test', tier = 'standard', res
     const rev = h('div', { class: 'review-list' });
     for (let i = 0; i < graded.length; i++) {
       const { inst, view, gr } = graded[i]; const it = inst.item;
-      const d = h('details', { class: 'rev ' + (gr.ok ? 'ok' : 'no'), open: !gr.ok }, h('summary', null, h('span', { class: 'rev-n' }, gr.ok ? icon('check') : gr.skipped ? '—' : icon('x'), ' Q' + (i + 1)), h('span', { class: 'chip' }, KIND_LABEL[it.kind]), h('span', { class: 'rev-t' }, plainText(it.code || it.expr || it.prompt || it.q || '').split('\n')[0].slice(0, 70))));
+      const d = h('details', { class: 'rev ' + (gr.ok ? 'ok' : 'no'), open: !gr.ok }, h('summary', null, h('span', { class: 'rev-n' }, gr.ok ? icon('check') : gr.skipped ? '—' : icon('x'), ' Q' + (i + 1)), h('span', { class: 'chip' }, KIND_LABEL[it.kind]), h('span', { class: 'rev-t' }, plainText(it.code || it.expr || it.prompt || it.q || '').split('\n')[0].replace(/^(.{67}).{4,}$/, '$1…'))));
       const body = h('div', { class: 'rev-body' });
       if (it.code) body.append(codeBlock(it.code));
       if (it.kind === 'ty') body.append(codeBlock((it.setup ? it.setup + '\n' : '') + 'result = ' + it.expr));
@@ -635,7 +680,7 @@ function MockTest({ n = 20, minutes = 30, track = 'test', tier = 'standard', res
         body.append(h('p', null, h('b', null, 'Your answer: '), gr.skipped ? '(not answered)' : optLabel(view.yours())));
         if (!gr.ok) body.append(h('p', null, h('b', null, 'Correct answer: '), optLabel(view.correctText())));
       }
-      body.append(h('p', { class: 'fb-why', html: '<b>Why:</b> ' + esc(it.why) }));
+      body.append(h('p', { class: 'fb-why', html: whyHtml(it) }));
       d.append(body); rev.append(d);
     }
     stage.textContent = '';

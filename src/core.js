@@ -79,9 +79,12 @@ const Store = {
   clearMock() { try { localStorage.removeItem(this.mockKey); } catch (e) {} },
   getDraft() { try { return localStorage.getItem('pyprep.draft') || ''; } catch (e) { return ''; } },
   setDraft(t) { try { localStorage.setItem('pyprep.draft', t); } catch (e) {} },
-  record(id, ok) {
+  /* helped = right only after a retry or a second try in the same round. That is learning, not mastery yet:
+     the question stays 'missed' for Coach and the meters until it is right on a clean first try in a later round or test. */
+  record(id, ok, { helped = false } = {}) {
     if (String(id)[0] === 'g') return;            // generated questions are not tracked
     const r = this.data.items[id] || { n: 0, right: 0, ever: false };
+    if (ok && helped) { r.n++; r.helped = (r.helped || 0) + 1; r.ever = true; r.last = false; r.streak = 0; r.ts = Date.now(); this.data.items[id] = r; this.markDay(); this.save(); return; }
     const prev = r.streak != null ? r.streak : r.last ? Math.min(r.right || 1, 2) : 0;   // old records have no streak yet
     r.n++; if (ok) { r.right++; r.ever = true; } r.last = ok; r.streak = ok ? prev + 1 : 0; r.ts = Date.now();   // streak feeds Coach (src/coach.js)
     this.data.items[id] = r; this.markDay(); this.save();
@@ -419,7 +422,7 @@ function dayStreak() {
 function solvedCount(kind) { let n = 0; for (const [id, r] of Object.entries(Store.data.items)) { const it = BYID[id]; if (it && (!kind || it.kind === kind) && r.ever) n++; } return n; }
 const unitMastered = u => unitStats(u).mastery >= 0.8;
 const BADGES = [
-  { id: 'first', name: 'First Steps', icon: 'play', hue: 'mint', hint: 'Answer your first question.', test: () => Object.keys(Store.data.items).length > 0 },
+  { id: 'first', name: 'First Steps', icon: 'play', hue: 'mint', hint: 'Get your first question right.', test: () => Object.values(Store.data.items).some(r => r && r.right > 0) },
   { id: 'explorer', name: 'Playground Explorer', icon: 'code', hue: 'sky', hint: 'Run code in the playground or a lesson 5 times.', test: () => Store.data.runs >= 5 },
   { id: 'reader', name: 'Bookworm', icon: 'book', hue: 'violet', hint: 'Read 3 lessons.', test: () => TEST_UNITS.filter(u => lessonDone(u)).length >= 3 },
   { id: 'scholar', name: 'Scholar', icon: 'medal', hue: 'sun', hint: 'Read all 6 test lessons.', test: () => TEST_UNITS.every(u => lessonDone(u)) },

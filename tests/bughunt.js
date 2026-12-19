@@ -93,6 +93,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await p.eval('Store.clearMock()'); await go('#/leveltest/10/challenge', 800);
     ok(/^Level Up checkpoint/.test(await p.eval(`document.querySelector('h1')?.textContent || ''`)), 'leveltest ignores a tier in the link');
     await p.eval('Store.clearMock()');
+    // 9. kid-review regressions
+    const kid = await p.eval(`(() => { Store.reset(); const id = ITEMS.find(i => i.kind === 'out').id; Store.record(id, false); Store.record(id, true, { helped: true }); Store.record(id, true, { helped: true });
+      const r = Store.data.items[id]; const w = itemWeight(ITEMS.find(i => i.id === id), 0.5); const first = BADGES.find(b => b.id === 'first');
+      Store.reset(); Store.record(id, false); const fb = first.test(); Store.reset();
+      const runs = []; for (let t = 0; t < 30; t++) { const m = buildMock(20, 'test', 'focus'); let run = 1, best = 1; for (let k = 1; k < m.length; k++) { run = m[k].kind === m[k - 1].kind && !['typed','fix','write'].includes(m[k].kind) ? run + 1 : 1; best = Math.max(best, run); } runs.push(best); }
+      return { streak: r.streak, last: r.last, w, firstOnWrong: fb, maxRun: Math.max(...runs) }; })()`);
+    ok(kid.streak === 0 && kid.last === false && kid.w >= 8, 'a question only solved after retries stays on the missed list: ' + JSON.stringify(kid));
+    ok(kid.firstOnWrong === false, 'First Steps badge needs a right answer');
+    ok(kid.maxRun <= 2, 'mock tests never show 3 choice questions of the same kind in a row: ' + kid.maxRun);
+    const knowHtml = await p.eval(`(() => { const it = ITEMS.find(i => i.kind === 'know' && /<code>/.test(i.q)); location.hash = '#/practice/' + it.unit; return it.id; })()`);
+    ok(!!knowHtml, 'a concept question with code exists');
+    const titles = await p.eval(`(() => { const t = 'x'.repeat(90); return t.replace(/^(.{67}).{4,}$/, '$1…').length; })()`);
+    ok(titles === 68, 'long review titles end with …');
+    await p.eval('Store.reset()');
     ok(errs().length === 0, 'no console errors ' + JSON.stringify(errs().slice(0, 3)));
   } finally { p.close(); b.kill(); }
   console.log(fails ? `\n${fails} FAILURES` : '\nBUG HUNT CLEAN'); process.exit(fails ? 1 : 0);

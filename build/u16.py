@@ -60,7 +60,7 @@ out(U, 'i = 0\nwhile i < 10:\n    i += 3\nprint(i)', ['9', '10', '3'],
 typed(U, 'for i in range(2, 5):\n    print(i * i)', 'i is 2, 3, 4 (5 is the stop and is not included). i * i gives 4, 9, 16, one per line.', skill=S, level=1)
 typed(U, 'n = 0\nfor i in range(4):\n    n += 3\nprint(n)', 'range(4) means 4 rounds, and each round adds 3: 3, 6, 9, 12. The print is after the loop, so only 12 appears.', skill=S, level=1)
 typed(U, 'for i in range(3):\n    print("Round", i + 1)\nprint("Game over")', 'i is 0, 1, 2, so i + 1 is 1, 2, 3. "Game over" is not indented, so it prints once after the loop.', skill=S, level=1)
-typed(U, 'for i in range(1, 4):\n    print(i, "x 2 =", i * 2)', 'i is 1, 2, 3. The commas put one space between the parts: 1 x 2 = 2, then 2 x 2 = 4, then 3 x 2 = 6.', skill=S, level=1)
+typed(U, 'for i in range(1, 4):\n    print(i, "x 2 =", i * 2)', 'range(1, 4) stops BEFORE 4, so i is only 1, 2, 3: three lines. Each line is i, then "x 2 =", then i * 2: 1 x 2 = 2, 2 x 2 = 4, 3 x 2 = 6.', skill=S, level=1)
 typed(U, 'for ch in "Hi!":\n    print(ch, ch)', 'The loop visits "H", "i" and "!" (yes, ! is a character too). Each round prints the letter twice with a space between.', skill=S, level=2)
 typed(U, 'for i in range(5, 0, -2):\n    print(i)', 'Start at 5 and step -2: 5, 3, 1. The next would be -1, which is past the stop 0, so the loop ends.', skill=S, level=2)
 typed(U, 'text = ""\nfor i in range(3):\n    text = text + str(i)\nprint(text)', 'str(i) turns 0, 1, 2 into text, and + glues text together: "" -> "0" -> "01" -> "012". Glued text, not the sum 3.', skill=S, level=2)
@@ -180,7 +180,7 @@ write(U, 'Read a whole number <b>N</b> and print all the <b>even</b> numbers fro
 write(U, 'Read a whole number <b>N</b> and print the <b>sum of the odd numbers</b> from 1 to N. (N = 5: 1 + 3 + 5 = 9. N = 0 prints 0.)',
       'n = int(input())\ntotal = 0\nfor i in range(1, n + 1, 2):\n    total += i\nprint(total)',
       [['5'], ['1'], ['10'], ['0'], ['6']],
-      ['total = 0 before the loop.', 'range(1, n + 1, 2) gives 1, 3, 5 ...', 'print(total) AFTER the loop, not indented.'],
+      ['Loop with range(1, n + 1, 2): it gives 1, 3, 5 ... and the + 1 lets N itself in.', 'Inside the loop: total += i', 'print(total) AFTER the loop, not indented.'],
       'An accumulator with a step: start total at 0, add 1, 3, 5 ... up to N, then print once. For N = 10 the odd numbers 1 + 3 + 5 + 7 + 9 make 25.', skill=S, level=2,
       alts=['n = int(input())\ntotal = 0\ni = 1\nwhile i <= n:\n    total += i\n    i += 2\nprint(total)'],
       must=LOOP, starter='n = int(input())\ntotal = 0\n')

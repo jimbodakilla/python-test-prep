@@ -93,13 +93,24 @@ quick checks spread through the loops lesson instead of piled at the end, a "You
 no "Ctrl+Enter" hint on phones, and **Coach**: skills a kid never tried no longer steal focus-test slots
 (a kid who bombed loops now gets ~47% loop questions in a focus test instead of ~15%).
 
+### Last check: one more fresh 12-year-old review (after the bug hunt)
+Score **6/10**. This kid was stricter: the bugs were small, but they noticed every one. Fixed from it:
+- **Coach bug**: a question you only got right after hints/retries counted as "known" and was rested. It now stays on the missed list.
+- Concept questions showed raw `<code>` tags; they now show real code.
+- The "First Steps" badge appeared after a *wrong* answer; it now needs a right one.
+- Short "Why" explanations ("Python prints 3.5.") now add the rule behind it (e.g. "Remember: / always gives a float"), with error-specific rules for TypeError, ValueError, NameError and divide-by-zero.
+- Long review titles now end with "…" instead of being cut mid-word.
+- Mock and focus tests no longer show 6 questions of the same type in a row (max 2), still easy to hard, code questions last.
+- The trace table on phones is stacked (one small card per step), so nothing is cut off.
+- Two loop-question fixes: a hint that repeated the starter code, and a "Why" about commas that should have been about range stopping before 4.
+
 ## 5. Honest score now
 | Point of view | First round | Now (estimate after fixes) | What still holds it back |
 |---|---|---|---|
 | Teacher | 7 | 8.5 | Not matched yet to the teacher's actual test |
 | UX/UI | 7 | 8 | Loops lesson is still long on a phone |
 | Developer | 7.5 | 8.5 | Error-message wording vs Python 3.13 |
-| 12-year-old | 6 → 7 | 8 | Long lesson; badge pop-up can cover a question for a few seconds |
+| 12-year-old | 6 → 7 → 6 (stricter kid) | 7.5 | Long loops lesson on a phone; badge pop-up can cover a question for a few seconds |
 
 ## 6. Next ideas (not done yet)
 - A teacher view: share a set of question IDs as a link, so the whole class takes the same test.

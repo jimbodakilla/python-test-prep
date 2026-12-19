@@ -569,4 +569,8 @@ body.in-session .foot{display:none}
 .tbl td code{white-space:nowrap}
 .words h2.sec-t{scroll-margin-top:150px}
 .swipe-hint{margin:6px 0 0}
-@media (max-width:520px){.trace-tbl .tr-n,.trace-tbl th:first-child{display:none}}
+@media (max-width:520px){.trace-tbl .tr-n{display:none}.trace-tbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.trace-tbl,.trace-tbl tbody,.trace-tbl tr,.trace-tbl td{display:block;width:auto}.trace-tbl tr{border-top:1px solid var(--line);padding:6px 0}.trace-tbl td{border:0;padding:2px 0}
+.trace-tbl td[data-l]:not([data-l=""])::before{content:attr(data-l) ": ";font:700 .72rem var(--font-body,inherit);color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-right:4px}
+.trace-tbl .tr-line::before{display:block}.trace-tbl td.tr-out:empty{display:none}.trace-tbl .tr-line code{white-space:pre-wrap}}
+.why-rule{display:block;margin-top:4px;font-weight:600}

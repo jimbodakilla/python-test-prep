@@ -181,9 +181,9 @@ function TraceBlock(code, stdin) {
     const show = rows.slice(0, 18); let prev = new Map();
     const tb = h('tbody', null, show.map((r, i) => {
       const vars = (r.after || []).filter(v => true); const cur = new Map(vars.map(v => [v.name, v.repr]));
-      const cell = h('td', { class: 'tr-vars' }, vars.length ? vars.map(v => h('span', { class: 'tr-var' + (prev.get(v.name) !== v.repr ? ' chg' : '') }, h('b', null, v.name), ' = ', h('span', { class: 'v-' + v.type }, v.repr))) : h('span', { class: 'muted' }, '—'));
+      const cell = h('td', { class: 'tr-vars', 'data-l': 'Variables' }, vars.length ? vars.map(v => h('span', { class: 'tr-var' + (prev.get(v.name) !== v.repr ? ' chg' : '') }, h('b', null, v.name), ' = ', h('span', { class: 'v-' + v.type }, v.repr))) : h('span', { class: 'muted' }, '—'));
       prev = cur;
-      return h('tr', null, h('td', { class: 'tr-n' }, String(i + 1)), h('td', { class: 'tr-line' }, h('span', { class: 'tr-ln' }, 'L' + r.line), h('code', null, (lines[r.line - 1] || '').trim())), h('td', { class: 'tr-out' }, r.printed ? r.printed.replace(/\n$/, '').split('\n').join(' ⏎ ') : ''), cell);
+      return h('tr', null, h('td', { class: 'tr-n' }, String(i + 1)), h('td', { class: 'tr-line', 'data-l': 'Step ' + (i + 1) }, h('span', { class: 'tr-ln' }, 'L' + r.line), h('code', null, (lines[r.line - 1] || '').trim())), h('td', { class: 'tr-out', 'data-l': r.printed ? 'Prints' : '' }, r.printed ? r.printed.replace(/\n$/, '').split('\n').join(' ⏎ ') : ''), cell);
     }));
     const swipe = h('p', { class: 'swipe-hint muted small', hidden: true }, 'Swipe the table sideways to see every column →');
     requestAnimationFrame(() => { const w = slot.querySelector('.tbl-wrap'); if (w && w.scrollWidth > w.clientWidth + 4) swipe.hidden = false; });
