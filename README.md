@@ -1,21 +1,23 @@
 # Python Test Prep (6th grade)
 
-An interactive, no-install website that gets 6th graders ready for a Python test on **print, input, int and float**.
+An interactive, no-install website that gets 6th graders ready for a Python test on **print, input, int, float and loops**, from basic to advanced.
 
 **Live site:** https://jimbodakilla.github.io/python-test-prep/
 
 ## What is inside
 Two tracks:
-- **Test prep (lessons 1-6)**: `print`, variables and math, `input`, `int`/`float`, types and errors, whole programs. This is what the test covers.
-- **Level Up (lessons 7-13)**: `str()`/f-strings/`round`, decisions (`if`/`elif`/`else`), loops (`for`, `while`, `range`), strings, lists, functions, and mini projects. Not on the test; for kids who want to keep going.
+- **Test prep (lessons 1-8)**: `print`, variables and math, `input`, `int`/`float`, types and errors, whole programs, **loops for the test** (`for`, `range`, `while`, accumulators, read-until-0) and the **Exam Challenge** (`//` `%` `**`, order of operations, `sep`/`end`, conversion traps, `round`). This is what the test covers. 524 questions: 271 basic, 157 medium, 96 hard.
+- **Level Up (8 lessons)**: `str()`/f-strings/`round`, decisions (`if`/`elif`/`else`), loops in depth, strings, lists, functions, mini projects, and **nested loops & algorithms**. For kids who want to keep going.
 
 Both tracks have:
 - **Live code boxes** with Run and **Step** (one line at a time with every variable, list boxes with indexes, and type badges), plus trace tables that follow loops and function calls line by line.
-- **816 practice questions**: predict the output, type the output, name the type, find the crash, fill the blank, bug hunt, write the code.
+- **1,036 practice questions**: predict the output, type the output, name the type, find the crash, fill the blank, bug hunt, write the code.
 - **Coding tasks graded by hidden tests**, with progressive hints.
 - **Type Sprint** (60 s) and **Endless practice** (brand-new generated questions every time).
-- **Mock test** (10 or 20 questions, timed, graded at the end with a question-by-question review).
-- A 2-day study plan, skill meters, weak-spot rescue, plain-English error explanations and a printable cheat sheet.
+- **Mock tests as a ladder**: Warm-up, Standard, Challenge (hard questions only) and a 30-question Final exam. Timed, graded at the end with a question-by-question review, an easy/medium/hard breakdown and one concrete next step.
+- **Coach: adaptive tests** (`src/coach.js`). Every answer is remembered per question. The next tests bring missed questions back, rest questions answered right twice in a row (they return later as spaced review), and give weak skills more slots. **My focus test** is built almost entirely from weak spots. Checked by `tests/coach_check.js`: for a kid who got 25 of 50 right, already-known questions drop from about 5% to under 0.5% of the next test, and a focus test is about 60% weak skills with a quarter of it re-asking missed questions.
+- **Python words explained**: a searchable glossary of 36 words with tiny examples (outputs checked by real Python) and study tips.
+- A 3-day study plan, hard mode, skill meters, weak-spot rescue, plain-English error explanations and a printable cheat sheet.
 - Works on phones, tablets and Chromebooks. Single file, works offline. Progress is saved on the device only.
 
 ## Design
@@ -30,7 +32,7 @@ A game-like, tactile design system built for 11-12 year olds ("Pip & Daylight"):
 The page runs a small Python interpreter written for this course (`src/interp.js`). It is not trusted blindly:
 - Every answer key is computed by **real CPython** at build time (`build/build.py`), never typed by hand. The build fails if a distractor equals the real answer, a buggy program already passes, or alternate solutions disagree.
 - The interpreter was fuzz-tested against CPython on 90,000+ random programs, including loops, lists, slicing, string methods and functions (stdout and error messages must match).
-- All 816 questions, every reference solution, every alternative solution and 3,000 generated questions are re-checked inside a real browser (`tests/bank_check.js`).
+- All 1,036 questions, every reference solution, every alternative solution and 3,000 generated questions are re-checked inside a real browser (`tests/bank_check.js`).
 - Infinite loops are caught (time limit plus a working Stop button) and output is capped, so a mistake can never freeze a Chromebook.
 
 ## Build and test
@@ -40,8 +42,12 @@ python3 tests/gen_fuzz.py 6000 1 tests/fuzz.json && node tests/fuzz.js tests/fuz
 node tests/bank_check.js        # needs Google Chrome
 node tests/e2e.js /tmp          # clicks through the app in headless Chrome
 node tests/e2e_level.js /tmp    # Level Up lessons, editor, loop safety
+node tests/coach_check.js       # adaptive tests really adapt
+node tests/bughunt.js           # every route, every test tier graded + resumed, Coach under odd data
+python3 tests/words_check.py    # glossary examples vs CPython
 ```
-Questions live in `build/u1.py` ... `build/u13.py`, lessons in `build/lessons.py` and `build/l8.py` ... `build/l13.py`. To add a unit, read `build/AUTHORING.md` and check it with `python3 build/check_unit.py uN --show`.
+The browser tests use Google Chrome on a Mac, or `/opt/pw-browsers/chromium` (override with `CHROME=...`).
+Questions live in `build/u1.py` ... `build/u16.py`, lessons in `build/lessons.py` and `build/l8.py` ... `build/l16.py`. Unit ids are not display numbers: unit 16 is test Lesson 7 (loops), unit 14 is Lesson 8 (Exam Challenge), unit 15 is Level Up 8. See `PLAN.md` for what changed and why. To add a unit, read `build/AUTHORING.md` and check it with `python3 build/check_unit.py uN --show`.
 
 ## Mobile
 
