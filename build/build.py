@@ -2,8 +2,8 @@ import sys, os, json, importlib, collections
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import dsl, verify
-UNIT_MODULES = [f'u{n}' for n in range(1, 14)]
-LESSON_MODULES = [f'l{n}' for n in range(8, 14)]
+UNIT_MODULES = [f'u{n}' for n in range(1, 17)]
+LESSON_MODULES = [f'l{n}' for n in range(8, 17)]
 loaded = []
 for m in UNIT_MODULES:
     if os.path.exists(os.path.join(HERE, m + '.py')): importlib.import_module(m); loaded.append(m)
@@ -43,7 +43,7 @@ print('wrote src/data.js', os.path.getsize(os.path.join(ROOT, 'src', 'data.js'))
 def rd(n): return open(os.path.join(ROOT, 'src', n), encoding='utf-8').read()
 esc = lambda s: s.replace('</script', '<\\/script')
 tpl = rd('template.html')
-app_js = '\n'.join(rd(n) for n in ['core.js', 'runner.js', 'questions.js', 'sprints.js', 'views.js', 'app.js'])
+app_js = '\n'.join(rd(n) for n in ['core.js', 'coach.js', 'runner.js', 'questions.js', 'sprints.js', 'views.js', 'words.js', 'app.js'])
 import base64
 font_b64 = base64.b64encode(open(os.path.join(ROOT, 'src', 'assets', 'fredoka-latin.woff2'), 'rb').read()).decode()
 sprite = open(os.path.join(ROOT, 'src', 'sprite.svg'), encoding='utf-8').read()

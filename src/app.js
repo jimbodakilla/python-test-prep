@@ -30,7 +30,7 @@ function paintChrome(bump) {                 // streak + level pills in the head
   const info = levelInfo(Store.data.xp), st = dayStreak();
   hud.textContent = '';
   hud.append(
-    h('a', { class: 'hud-pill' + (st ? '' : ' off'), href: '#/badges', title: st ? `${st}-day streak: practice again tomorrow to keep it` : 'Practice today to start a streak', 'aria-label': st ? `${st} day streak` : 'No streak yet' }, icon('flame', 'hud-flame'), h('span', null, String(st))),
+    h('a', { class: 'hud-pill' + (st ? '' : ' off'), href: '#/badges', title: st ? `${st}-day streak: practice again tomorrow to keep it` : 'Practice today to start a streak', 'aria-label': st ? `${st} day streak` : '0 day streak, no streak yet' }, icon('flame', 'hud-flame'), h('span', null, String(st))),
     h('a', { class: 'hud-pill hud-lvl', href: '#/badges', title: `Level ${info.n}: ${info.name} · ${Store.data.xp} XP` + (info.next ? ` · ${info.next - Store.data.xp} XP to ${info.nextName}` : ''), 'aria-label': `Level ${info.n}, ${info.name}, ${Store.data.xp} XP` }, lvlRing(info), h('span', { class: 'lvl-name' }, info.name)));
 }
 window.paintChrome = paintChrome;
@@ -55,31 +55,28 @@ async function route() {
   let node, title = 'Python Test Prep', isSession = false;
   try {
     if (!a) node = HomeView();
-    else if (a === 'learn') { node = b ? LessonView(+b) : LearnView(); title = b ? 'Lesson ' + b : 'Lessons'; }
+    else if (a === 'learn') { node = b ? LessonView(+b) : LearnView(); title = b ? (unitTrack(+b) === 'level' ? 'Level Up ' : 'Lesson ') + unitNum(+b) : 'Lessons'; }
     else if (a === 'practice') { node = PracticeView(); title = 'Practice'; }
     else if (a === 'level') { node = LevelView(); title = 'Level Up'; }
     else if (a === 'badges') { node = BadgesView(); title = 'Badges & levels'; }
-    else if (a === 'drill') { const u = +b; node = PracticeSession({ title: `${unitTrack(u) === 'level' ? 'Level Up ' + (u - 6) : 'Unit ' + u} drill · ${unitTitle(u)}`, items: itemsForUnit(u, u === 6 ? 12 : 14), meta: { kind: 'unit', unit: u }, backHref: '#/learn/' + u, backLabel: 'Lesson' }); isSession = true; }
+    else if (a === 'drill') { const u = +b; node = PracticeSession({ title: `${unitLabel(u)} drill · ${unitTitle(u)}`, items: itemsForUnit(u, u === 6 ? 12 : 14), meta: { kind: 'unit', unit: u }, backHref: '#/learn/' + u, backLabel: 'Lesson' }); isSession = true; }
     else if (a === 'skill') { const pool = ITEMS.filter(i => i.skill === b); node = PracticeSession({ title: SKILL_NAMES[b] || b, items: mixPool(pool, 14), meta: { kind: 'skill' } }); isSession = true; }
     else if (a === 'weak') { const lv = b === 'level'; const w = weakItems(14, lv ? 'level' : 'test'); node = PracticeSession({ title: lv ? 'Level Up weak spots' : 'Weak-spot rescue', items: w.items, meta: { kind: 'weak' }, backHref: lv ? '#/level' : '#/practice' }); isSession = true; }
     else if (a === 'mixed') { const lv = b === 'level'; node = PracticeSession({ title: lv ? 'Level Up mixed practice' : 'Mixed practice', items: mixPool(ITEMS.filter(i => unitTrack(i.unit) === (lv ? 'level' : 'test')), 15), meta: { kind: 'mixed' } }); isSession = true; }
     else if (a === 'kind') { const k = b === 'write' ? 'write' : 'fix'; const lv = c === 'level'; node = PracticeSession({ title: (lv ? 'Level Up ' : '') + (k === 'fix' ? 'bug hunt' : 'code writer'), items: mixPool(ITEMS.filter(i => i.kind === k && unitTrack(i.unit) === (lv ? 'level' : 'test')), 8), meta: { kind: k } }); isSession = true; }
+    else if (a === 'hard') { const lv = b === 'level'; node = PracticeSession({ title: lv ? 'Level Up hard mode' : 'Hard mode', items: mixPool(ITEMS.filter(i => unitTrack(i.unit) === (lv ? 'level' : 'test') && i.level >= 2), 15, true), meta: { kind: 'hard' }, backHref: lv ? '#/level' : '#/practice' }); isSession = true; }
     else if (a === 'endless') { node = await EndlessSession(12); isSession = true; }
     else if (a === 'sprint') { node = await TypeSprint(); isSession = true; }
     else if (a === 'test' || a === 'leveltest') {
-      const track = a === 'test' ? 'test' : 'level'; const size = +b >= 20 ? 20 : 10; const mins = track === 'test' ? (size >= 20 ? 30 : 15) : (size >= 20 ? 40 : 20);
-      title = track === 'test' ? 'Mock test' : 'Level Up checkpoint';
-      if (a === 'test' && !b) { node = TestHubView(); }
-      else {
-        const saved = pendingMock(); isSession = true;
-        if (saved) node = ResumePrompt(saved, () => { Store.clearMock(); route(); }, () => {
-          try { view.textContent = ''; view.append(MockTest({ n: saved.n, minutes: saved.minutes, track: saved.track, resume: saved })); toTop(); }
-          catch (err) { console.error(err); Store.clearMock(); toast('That saved test could not be reopened. Starting a fresh one.'); route(); }
-        });
-        else node = MockTest({ n: size, minutes: mins, track });
-      }
+      const track = a === 'test' ? 'test' : 'level'; const tier = MOCK_TIERS[c] ? c : 'standard'; const size = +b >= 20 ? 20 : 10;
+      const mins = track === 'test' ? MOCK_TIERS[tier].mins(size) : (size >= 20 ? 40 : 20);
+      title = mockLabel(track, tier);
+      if (a === 'test' && !b) { title = 'Mock tests'; node = TestHubView(); }
+      else { node = openMock({ n: size, minutes: mins, track, tier }); isSession = true; }
     }
+    else if (a === 'final') { title = 'Final exam'; node = openMock({ n: 30, minutes: 50, track: 'final', tier: 'final' }); isSession = true; }
     else if (a === 'play') { node = PlayView(); title = 'Playground'; }
+    else if (a === 'words') { node = WordsView(); title = 'Python words'; }
     else if (a === 'cheat') { node = CheatView(b); title = 'Cheat sheet'; }
     else node = h('div', { class: 'card' }, 'Page not found. ', h('a', { href: '#/' }, 'Go home'));
   } catch (err) {
@@ -89,6 +86,15 @@ async function route() {
   view.append(node); document.title = title === 'Python Test Prep' ? title : title + ' · Python Test Prep'; setActive(hash);
   toTop();
   if (!isSession) { try { view.focus({ preventScroll: true }); } catch (e) {} }
+}
+/* a saved, unfinished test always wins over starting a new one */
+function openMock(opts) {
+  const view = $('#view'); const saved = pendingMock();
+  if (!saved) return MockTest(opts);
+  return ResumePrompt(saved, () => { Store.clearMock(); route(); }, () => {
+    try { view.textContent = ''; view.append(MockTest({ n: saved.n, minutes: saved.minutes, track: saved.track, tier: saved.tier || 'standard', resume: saved })); toTop(); }
+    catch (err) { console.error(err); Store.clearMock(); toast('That saved test could not be reopened. Starting a fresh one.'); route(); }
+  });
 }
 window.route = route;
 window.addEventListener('hashchange', route);

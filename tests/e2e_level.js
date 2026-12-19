@@ -17,7 +17,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     console.log('   try-blocks that crash (should all be deliberate):'); rows.forEach(r => console.log('    ', r.join(' | ')));
     // 3. level hub + drill + ty choices
     await p.eval('location.hash="#/level"'); await p.wait(700);
-    ok(await p.eval('document.querySelectorAll(".road-node").length') === 7, 'Level Up roadmap shows 7 units'); await p.shot(OUT + '/level.png', true);
+    ok(await p.eval('document.querySelectorAll(".road-node").length') === 8, 'Level Up roadmap shows 8 units'); await p.shot(OUT + '/level.png', true);
     await p.eval('location.hash="#/drill/8"'); await p.wait(600);
     ok(await p.eval('!!document.querySelector(".q-prompt")'), 'unit 8 drill renders');
     const tyInfo = await p.eval(`(()=>{const it=ITEMS.find(i=>i.kind==='ty'&&i.choices&&i.choices.includes('bool'));const inst=makeInst(it);const v=QView(inst,{});document.body.append(v.el);const t=[...v.el.querySelectorAll('.opts-ty .opt-t')].map(x=>x.textContent).join(',');v.el.remove();return it.expr+' -> '+t})()`);

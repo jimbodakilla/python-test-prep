@@ -18,13 +18,17 @@ SKILLS = {
     'lists':   'Lists',
     'funcs':   'Functions',
     'project': 'Mini projects',
+    'algo':    'Nested loops & algorithms',
+    'tloops':  'Loops: for, range, while',
 }
-TEST_SKILLS = ['print', 'join', 'math', 'input', 'convert', 'types', 'errors', 'programs']
-LEVEL_SKILLS = ['bonus', 'bool', 'cond', 'loops', 'strings', 'lists', 'funcs', 'project']
-# unit -> (track, short title). Units 1-6 = the test; 7+ = Level Up
+TEST_SKILLS = ['print', 'join', 'math', 'input', 'convert', 'types', 'errors', 'programs', 'tloops']
+LEVEL_SKILLS = ['bonus', 'bool', 'cond', 'loops', 'strings', 'lists', 'funcs', 'project', 'algo']
+# unit -> (track, short title). Test track: 1-6, 16 (loops, on the teacher's test), 14 (Exam Challenge, shown last). Level Up: 7-13, 15
 UNITS = {1: ('test', 'print()'), 2: ('test', 'Variables & math'), 3: ('test', 'input()'), 4: ('test', 'int() & float()'), 5: ('test', 'Types & errors'),
          6: ('test', 'Whole programs'), 7: ('level', 'str() & f-strings'), 8: ('level', 'Decisions: if / else'), 9: ('level', 'Loops'),
-         10: ('level', 'Strings'), 11: ('level', 'Lists'), 12: ('level', 'Functions'), 13: ('level', 'Mini projects')}
+         10: ('level', 'Strings'), 11: ('level', 'Lists'), 12: ('level', 'Functions'), 13: ('level', 'Mini projects'),
+         14: ('test', 'Exam Challenge'), 15: ('level', 'Nested loops & algorithms'),
+         16: ('test', 'Loops for the test')}
 def _add(kind, unit, **kw):
     d = dict(kind=kind, unit=unit); d.update(kw); ITEMS.append(d); return d
 

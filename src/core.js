@@ -8,6 +8,11 @@ const SKILL_NAMES = D.skills;
 const CORE_SKILLS = D.testSkills, LEVEL_SKILLS = D.levelSkills, ALL_SKILLS = [...D.testSkills, ...D.levelSkills];
 const UNITS = D.units, unitTrack = u => (UNITS[u] || { track: 'level' }).track, unitTitle = u => (UNITS[u] || {}).title || '';
 const TEST_UNITS = Object.keys(UNITS).map(Number).filter(u => UNITS[u].track === 'test'), LEVEL_UNITS = Object.keys(UNITS).map(Number).filter(u => UNITS[u].track === 'level');
+/* internal unit ids are not display numbers: unit 14 (Exam Challenge) is test lesson 7, unit 15 is Level Up 8 */
+TEST_UNITS.sort((a, b) => (a === 14) - (b === 14) || a - b);   // Exam Challenge is always the last test lesson
+const unitNum = u => (unitTrack(u) === 'test' ? TEST_UNITS : LEVEL_UNITS).indexOf(u) + 1;
+const unitLabel = u => (unitTrack(u) === 'test' ? 'Unit ' : 'Level Up ') + unitNum(u);
+const LESSON_ORDER = [...TEST_UNITS, ...LEVEL_UNITS];
 
 /* ---------- DOM ---------- */
 function h(tag, attrs, ...kids) {
@@ -75,7 +80,7 @@ const Store = {
   record(id, ok) {
     if (String(id)[0] === 'g') return;            // generated questions are not tracked
     const r = this.data.items[id] || { n: 0, right: 0, ever: false };
-    r.n++; if (ok) { r.right++; r.ever = true; } r.last = ok; r.ts = Date.now();
+    r.n++; if (ok) { r.right++; r.ever = true; } r.last = ok; r.streak = ok ? (r.streak || 0) + 1 : 0; r.ts = Date.now();   // streak feeds Coach (src/coach.js)
     this.data.items[id] = r; this.markDay(); this.save();
   },
   markDay() { const t = dayKey(new Date()); if (!this.data.days.includes(t)) { this.data.days.push(t); this.data.days = this.data.days.slice(-120); } },
@@ -430,6 +435,11 @@ const BADGES = [
   { id: 'u11', name: 'List Boss', icon: 'sheet', hue: 'pink', hint: 'Reach 80% in Level Up 5: lists.', test: () => unitMastered(11) },
   { id: 'u12', name: 'Function Hero', icon: 'bolt', hue: 'sun', hint: 'Reach 80% in Level Up 6: functions.', test: () => unitMastered(12) },
   { id: 'u13', name: 'Project Pro', icon: 'rocket', hue: 'coral', hint: 'Reach 80% in Level Up 7: mini projects.', test: () => unitMastered(13) },
+  { id: 'u16', name: 'Loop Hero', icon: 'loop', hue: 'mint', hint: 'Reach 80% in Lesson 7: loops for the test.', test: () => unitMastered(16) },
+  { id: 'u14', name: 'Trap Spotter', icon: 'warn', hue: 'sun', hint: 'Reach 80% in Lesson 8: Exam Challenge.', test: () => unitMastered(14) },
+  { id: 'chal', name: 'A+ Material', icon: 'medal', hue: 'violet', hint: 'Score 80% or more on a Challenge test.', test: () => Store.data.mocks.some(m => m.tier === 'challenge' && m.total >= 10 && m.score / m.total >= 0.8) },
+  { id: 'final', name: 'Final Boss', icon: 'trophy', hue: 'coral', hint: 'Score 75% or more on the Final exam.', test: () => Store.data.mocks.some(m => m.track === 'final' && m.score / m.total >= 0.75) },
+  { id: 'u15', name: 'Algorithm Ace', icon: 'bolt', hue: 'mint', hint: 'Reach 80% in Level Up 8: nested loops & algorithms.', test: () => unitMastered(15) },
 ];
 function maxDayRun() { const ds = [...new Set(Store.data.days)].sort(); let best = 0, run = 0, prev = null; for (const d of ds) { const dt = new Date(d + 'T00:00:00'); if (prev && Math.round((dt - prev) / 86400000) === 1) run++; else run = 1; best = Math.max(best, run); prev = dt; } return best; }
 function badgeStatus() { return BADGES.map(b => ({ ...b, earned: !!b.test() })); }

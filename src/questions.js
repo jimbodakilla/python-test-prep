@@ -101,6 +101,7 @@ function QView(inst, { mode = 'practice', onChange } = {}) {
   const head = h('div', { class: 'q-head' },
     h('span', { class: 'chip kind' }, KIND_LABEL[kind]), h('span', { class: 'chip skill' }, SKILL_NAMES[it.skill] || it.skill),
     it.unit === 7 ? h('span', { class: 'chip bonus' }, 'Bonus') : null,
+    it.unit === 14 ? h('span', { class: 'chip bonus' }, 'Exam Challenge') : null,
     h('span', { class: 'chip lvl', title: 'Difficulty', 'aria-label': 'difficulty ' + it.level }, '●'.repeat(it.level) + '○'.repeat(3 - it.level)));
   root.append(head, h('h2', { class: 'q-prompt', html: kind === 'fix' || kind === 'write' ? '' : null }, kind === 'fix' ? null : promptText(it)));
   if (kind === 'write') $('.q-prompt', root).innerHTML = 'Write the code: ' + it.prompt;
@@ -409,8 +410,8 @@ function itemsForUnit(u, n = 14) {
 }
 // spread over kinds, easy -> hard, prefer unseen/missed items
 const itemSig = it => [(it.kind === 'fix' || it.kind === 'write') ? it.prompt : (it.code || it.expr || it.q), it.setup || '', (it.stdin || []).join('|')].join('¦');
-function mixPool(pool, n) {
-  const weight = it => { const r = Store.data.items[it.id]; return !r ? 3 : r.last ? 1 : 4; };
+function mixPool(pool, n, hard = false) {
+  const weight = it => { const r = Store.data.items[it.id]; return (!r ? 3 : r.last ? 1 : 4) + (hard ? it.level * 1.5 : 0); };
   const bag = shuffle(pool).map(it => ({ it, w: weight(it) + R() * 2 })).sort((a, b) => b.w - a.w);
   const chosen = []; const kinds = {}; const sigs = new Set();
   const take = it => { const s = itemSig(it); if (sigs.has(s)) return false; sigs.add(s); chosen.push(it); return true; };
@@ -429,28 +430,65 @@ function weakItems(n = 14, track = 'test') {
 }
 
 /* ---------- MOCK TEST ---------- */
-function buildMock(n, track = 'test') {
+/* tiers: same timer and grading, different question pools.  warmup = easy/medium only, challenge = medium/hard with the Exam Challenge unit up front,
+   final = 30 questions from BOTH tracks (the big one). */
+const MOCK_TIERS = {
+  warmup:    { name: 'Warm-up test',   mins: n => n >= 20 ? 25 : 12, lv: [1, 2] },
+  standard:  { name: 'Mock test',      mins: n => n >= 20 ? 30 : 15, lv: [1, 2, 3] },
+  challenge: { name: 'Challenge test', mins: n => n >= 20 ? 35 : 18, lv: [2, 3] },
+  focus:     { name: 'My focus test',  mins: n => n >= 20 ? 30 : 15, lv: [1, 2, 3] },
+  final:     { name: 'Final exam',     mins: () => 50, lv: [1, 2, 3] },
+};
+const mockLabel = (track, tier = 'standard') => track === 'level' ? 'Level Up checkpoint' : track === 'final' ? 'Final exam' : (MOCK_TIERS[tier] || MOCK_TIERS.standard).name;
+const mockHref = r => r.track === 'final' ? '#/final' : (r.track === 'level' ? '#/leveltest/' : '#/test/') + r.n + (r.track === 'test' && r.tier && r.tier !== 'standard' ? '/' + r.tier : '');
+const mockHome = track => track === 'level' ? '#/level' : '#/test';
+const inMockTrack = (it, track) => track === 'final' ? (unitTrack(it.unit) === 'test' || it.unit >= 8) : unitTrack(it.unit) === track && (track === 'test' || it.unit >= 8 || it.kind === 'write');
+function buildMock(n, track = 'test', tier = 'standard') {
+  const recipe30 = [['out', 8], ['ty', 3], ['typed', 4], ['fill', 2], ['know', 3], ['line', 2], ['fix', 4], ['write', 4]];
   const recipe20 = [['out', 6], ['ty', 3], ['typed', 2], ['fill', 2], ['know', 2], ['line', 1], ['fix', 2], ['write', 2]];
-  const recipe = n >= 20 ? recipe20 : [['out', 3], ['ty', 2], ['typed', 1], ['fill', 1], ['know', 1], ['fix', 1], ['write', 1]];
+  const recipe = n >= 30 ? recipe30 : n >= 20 ? recipe20 : [['out', 3], ['ty', 2], ['typed', 1], ['fill', 1], ['know', 1], ['fix', 1], ['write', 1]];
+  const lv = (MOCK_TIERS[tier] || MOCK_TIERS.standard).lv;
+  // Coach (src/coach.js): every tier is adaptive. Missed questions come back, known ones rest, weak skills get more slots.
+  // The focus tier leans on that much harder; challenge also prefers hard questions and the Exam Challenge unit.
+  const needs = skillNeeds(track === 'level' ? LEVEL_SKILLS : track === 'final' ? ALL_SKILLS : CORE_SKILLS);
+  const sharp = tier === 'focus';
+  const wOf = it => { const nd = needs[it.skill] ? needs[it.skill].need : 0.5; let w = itemWeight(it, nd); if (tier === 'challenge') w *= [0.4, 1, 2][it.level - 1] * (it.unit === 14 ? 1.5 : 1); if (sharp) w = Math.pow(w, 1.4); return w; };
   const chosen = [];
   for (const [kind, c] of recipe) {
-    const pool = shuffle(ITEMS.filter(i => i.kind === kind && unitTrack(i.unit) === track && (track === 'test' || i.unit >= 8 || i.kind === 'write')));
+    const all = ITEMS.filter(i => i.kind === kind && inMockTrack(i, track));
+    let pool = all.filter(i => lv.includes(i.level));
+    if (pool.length < c * 2) pool = all;                                  // too few at this difficulty: fall back to the whole kind
+    pool = weightedOrder(pool, wOf);
     const bySkill = {}; for (const it of pool) (bySkill[it.skill] = bySkill[it.skill] || []).push(it);
-    const skills = shuffle(Object.keys(bySkill));
-    let k = 0; const got = [];
-    while (got.length < c && k < 200) { const s = skills[k % skills.length]; const it = bySkill[s].shift(); if (it) got.push(it); k++; }
+    const got = [];
+    while (got.length < c) {
+      let s;
+      if (track === 'final') { const want = got.length % 2 ? l => !CORE_SKILLS.includes(l) : l => CORE_SKILLS.includes(l); const sub = {}; for (const k of Object.keys(bySkill)) if (want(k)) sub[k] = bySkill[k]; s = pickSkill(sub, needs, false) || pickSkill(bySkill, needs, false); }
+      else s = pickSkill(bySkill, needs, sharp);
+      if (!s) break; got.push(bySkill[s].shift());
+    }
     chosen.push(...got);
   }
   // order: choice questions first (quick), then typed/code
   const order = { know: 0, ty: 1, out: 2, fill: 3, line: 4, typed: 5, fix: 6, write: 7 };
   const seen = new Set(); const uniq = chosen.filter(it => { const s = itemSig(it); if (seen.has(s)) return false; seen.add(s); return true; });
   const kindsUsed = new Set(chosen.map(i => i.kind));
-  for (const it of shuffle(ITEMS.filter(i => unitTrack(i.unit) === track && kindsUsed.has(i.kind) && !['fix', 'write'].includes(i.kind) && (track === 'test' || i.unit >= 8)))) {
+  for (const it of shuffle(ITEMS.filter(i => inMockTrack(i, track) && (track !== 'level' || i.unit >= 8) && kindsUsed.has(i.kind) && !['fix', 'write'].includes(i.kind) && lv.includes(i.level)))) {
     if (uniq.length >= chosen.length) break; const sg = itemSig(it); if (seen.has(sg)) continue; seen.add(sg); uniq.push(it);
   }
-  return uniq.sort((a, b) => order[a.kind] - order[b.kind]);
+  return uniq.sort((a, b) => order[a.kind] - order[b.kind] || a.level - b.level);
 }
 
+/* teacher voice: one concrete next step after a test, so a score turns into a plan */
+function nextTierTip(frac, track, tier) {
+  if (track !== 'test') return null;
+  const tip = (txt, href, label) => h('div', { class: 'callout rule next-tip' }, h('div', { class: 'co-h' }, icon('bulb'), 'Your next step'), h('div', null, txt, ' ', h('a', { href }, label)));
+  if (frac < .6) return tip('Look through the misses below, then take a focus test: Coach builds it from exactly these weak spots.', '#/test/20/focus', 'My focus test →');
+  if (tier === 'focus') return frac >= .8 ? tip('Your weak spots are getting strong. Check it on a full test.', '#/test/20', 'Full mock test →') : tip('Good. Every focus test moves Coach on to what is still shaky. Go again tomorrow.', '#/test/20/focus', 'Another focus test →');
+  if (tier === 'warmup') return frac >= .8 ? tip('Warm-up crushed. Time for the real-size test.', '#/test/20', 'Full mock test →') : tip('Nearly there. One more warm-up after you check your misses.', '#/test/10/warmup', 'Warm-up again →');
+  if (tier === 'standard') return frac >= .8 ? tip('You are test-ready. Want an A+? Try the hard questions.', '#/test/20/challenge', 'Challenge test →') : tip('Read the Exam Challenge lesson for the traps that cost points.', '#/learn/14', 'Exam Challenge lesson →');
+  return frac >= .8 ? tip('Top level. Ready for everything at once?', '#/final', 'Final exam →') : tip('Challenge questions take practice. Hard mode trains exactly these.', '#/hard', 'Hard mode →');
+}
 const MOCK_MAX_AGE = 8 * 3600 * 1000;
 let _bankSig = null;
 const bankHash = () => _bankSig || (_bankSig = (() => { let x = 5381; for (const it of ITEMS) { const t = it.id + itemSig(it); for (let i = 0; i < t.length; i++) x = ((x * 33) ^ t.charCodeAt(i)) >>> 0; } return x.toString(36); })());
@@ -461,7 +499,7 @@ function pendingMock() {
   let ok = false;
   try {
     const L = Array.isArray(r.ids) ? r.ids.length : 0;
-    ok = r.v === 1 && r.bank === bankHash() && (r.track === 'test' || r.track === 'level') && L > 0 && Date.now() - r.ts < MOCK_MAX_AGE && Number.isFinite(r.minutes) && Number.isFinite(r.endAt) && Number.isFinite(r.remaining)
+    ok = r.v === 1 && r.bank === bankHash() && ['test', 'level', 'final'].includes(r.track) && (r.tier == null || !!MOCK_TIERS[r.tier]) && L > 0 && Date.now() - r.ts < MOCK_MAX_AGE && Number.isFinite(r.minutes) && Number.isFinite(r.endAt) && Number.isFinite(r.remaining)
       && r.ids.every(id => BYID[id]) && ['orders', 'picked', 'text', 'code'].every(k => Array.isArray(r[k]) && r[k].length === L) && Array.isArray(r.flagged)
       && r.ids.every((id, i) => {
         const n = optCount(BYID[id]), o = r.orders[i], pk = r.picked[i];
@@ -473,15 +511,15 @@ function pendingMock() {
   return r;
 }
 function ResumePrompt(run, startFresh, resume) {
-  const label = run.track === 'level' ? 'Level Up checkpoint' : 'Mock test';
+  const label = mockLabel(run.track, run.tier);
   const answered = run.picked.filter((x, i) => x != null || (run.text[i] || '').trim() || run.code[i]).length;
   return h('div', { class: 'session' }, h('div', { class: 'card summary' },
     h('div', { class: 'sum-top' }, Pip('think', 120), h('h1', { class: 'h2like' }, 'You have a test in progress'), h('p', { class: 'muted' }, `${label}: ${answered} of ${run.ids.length} answered. Your time kept ${run.paused ? 'paused' : 'running'}, just like a real test.`)),
     h('div', { class: 'sum-actions' }, h('button', { type: 'button', class: 'btn primary big', onclick: resume }, icon('play'), 'Resume my test'), h('button', { type: 'button', class: 'btn', onclick: startFresh }, 'Throw it away and start a new one'))));
 }
-function MockTest({ n = 20, minutes = 30, track = 'test', resume = null }) {
-  if (resume) { minutes = resume.minutes; }
-  const items = resume ? resume.ids.map(id => BYID[id]) : buildMock(n, track); const insts = items.map(makeInst);
+function MockTest({ n = 20, minutes = 30, track = 'test', tier = 'standard', resume = null }) {
+  if (resume) { minutes = resume.minutes; tier = resume.tier || 'standard'; }
+  const items = resume ? resume.ids.map(id => BYID[id]) : buildMock(n, track, tier); const insts = items.map(makeInst);
   if (resume) insts.forEach((inst, i) => { if (resume.orders[i]) inst.order = resume.orders[i]; inst.picked = resume.picked[i] == null ? null : resume.picked[i]; inst.text = resume.text[i] || ''; inst.code = resume.code[i] == null ? null : resume.code[i]; });
   const root = h('div', { class: 'session mock' });
   const total = insts.length; let cur = resume ? Math.min(resume.cur || 0, total - 1) : 0; const flagged = new Set(resume ? resume.flagged : []); let finished = false;
@@ -491,7 +529,7 @@ function MockTest({ n = 20, minutes = 30, track = 'test', resume = null }) {
   const persist = () => {
     if (finished || dead) return;
     try {
-      Store.setMock({ v: 1, bank: bankHash(), ts: Date.now(), track, n, minutes, ids: items.map(i => i.id), orders: insts.map(i => i.order || null), picked: insts.map(i => i.picked == null ? null : i.picked), text: insts.map(i => i.text || ''), code: insts.map(i => i.code == null ? null : i.code),
+      Store.setMock({ v: 1, bank: bankHash(), ts: Date.now(), track, tier, n, minutes, ids: items.map(i => i.id), orders: insts.map(i => i.order || null), picked: insts.map(i => i.picked == null ? null : i.picked), text: insts.map(i => i.text || ''), code: insts.map(i => i.code == null ? null : i.code),
         flagged: [...flagged], cur, endAt, remaining: secsLeft(), paused: !timerOn });
     } catch (e) { /* storage full or blocked: the test still works */ }
   };
@@ -505,8 +543,8 @@ function MockTest({ n = 20, minutes = 30, track = 'test', resume = null }) {
     pauseBtn.setAttribute('aria-label', timerOn ? 'Pause the clock' : 'Resume the clock'); toast(timerOn ? 'Clock running' : 'Paused. Questions are hidden until you resume.');
     pauseLab.textContent = timerOn ? 'Pause' : 'Resume'; pauseBtn.firstChild.replaceWith(icon(timerOn ? 'pause' : 'play')); stage.classList.toggle('paused', !timerOn); persist(); } }, icon(timerOn ? 'pause' : 'play'), pauseLab);
   if (!timerOn) stage.classList.add('paused');
-  const top = h('div', { class: 'sess-top' }, h('a', { class: 'back', href: track === 'level' ? '#/level' : '#/test', onclick: () => { if (!finished) { persist(); toast('Test saved. Come back to resume it.'); } } }, icon('back'), 'Leave'),
-    h('h1', { class: 'sess-title' }, `${track === 'level' ? 'Level Up checkpoint' : 'Mock test'} · ${total} questions`), h('div', { class: 'sess-stats' }, timerEl, pauseBtn));
+  const top = h('div', { class: 'sess-top' }, h('a', { class: 'back', href: mockHome(track), onclick: () => { if (!finished) { persist(); toast('Test saved. Come back to resume it.'); } } }, icon('back'), 'Leave'),
+    h('h1', { class: 'sess-title' }, `${mockLabel(track, tier)} · ${total} questions`), h('div', { class: 'sess-stats' }, timerEl, pauseBtn));
   const live = h('div', { class: 'sr-only', role: 'status', 'aria-live': 'polite' }); const said = new Set();
   root.append(top, navEl, stage, live);
   const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -572,10 +610,11 @@ function MockTest({ n = 20, minutes = 30, track = 'test', resume = null }) {
     const right = graded.filter(g => g.gr.ok).length;
     const bySkill = {}; graded.forEach(g => { const s = g.inst.item.skill; bySkill[s] = bySkill[s] || { t: 0, ok: 0 }; bySkill[s].t++; if (g.gr.ok) bySkill[s].ok++; });
     const used = Math.max(0, minutes * 60 - secsLeft());
-    Store.data.mocks.push({ ts: Date.now(), score: right, total, secs: used, track }); Store.save(); Store.addXp(right * 5); Store.clearMock();
+    Store.data.mocks.push({ ts: Date.now(), score: right, total, secs: used, track, tier });
+    const byLevel = [1, 2, 3].map(l => { const g = graded.filter(x => x.inst.item.level === l); return { l, t: g.length, ok: g.filter(x => x.gr.ok).length }; }).filter(x => x.t); Store.save(); Store.addXp(right * 5); Store.clearMock();
     const frac = right / total;
     const missed = graded.filter(g => !g.gr.ok).map(g => g.inst.item);
-    const verdict = frac >= 0.9 ? 'Test-ready!' : frac >= 0.75 ? 'Strong. A little polish and you are there.' : frac >= 0.6 ? 'Solid base. Fix the misses below.' : 'Keep going. Every miss below teaches you something.';
+    const verdict = frac >= 0.9 ? (tier === 'challenge' || track === 'final' ? 'Exam champion!' : 'Test-ready!') : frac >= 0.75 ? 'Strong. A little polish and you are there.' : frac >= 0.6 ? 'Solid base. Fix the misses below.' : 'Keep going. Every miss below teaches you something.';
     const fresh = newBadges();
     const rev = h('div', { class: 'review-list' });
     for (let i = 0; i < graded.length; i++) {
@@ -600,9 +639,12 @@ function MockTest({ n = 20, minutes = 30, track = 'test', resume = null }) {
       h('div', { class: 'sum-top' }, Pip(frac >= .75 ? 'cheer' : frac >= .6 ? 'happy' : 'think', 130), h('h2', null, verdict), h('p', { class: 'muted' }, levelLine() + (timeUp ? ' · time ran out' : ''))),
       h('div', { class: 'sum-score' }, statTile('check', 'mint', 'Correct', `${right} / ${total}`), statTile('trophy', 'violet', 'Score', pct(frac) + '%'), statTile('clock', 'sun', 'Time used', fmt(used))),
       badgeShelf(fresh),
+      h('h3', null, 'By difficulty'), h('div', { class: 'diff-row' }, byLevel.map(x => h('div', { class: 'diff-tile' }, h('span', { class: 'chip lvl', 'aria-hidden': 'true' }, '●'.repeat(x.l) + '○'.repeat(3 - x.l)), h('b', null, ['Basic', 'Medium', 'Hard'][x.l - 1]), h('span', null, `${x.ok} / ${x.t}`)))),
+      nextTierTip(frac, track, tier),
+      track !== 'final' ? h('div', { class: 'card coach-card' }, h('h3', null, icon('target'), ' Coach: your next test'), CoachCard(track === 'level' ? 'level' : 'test', { compact: true }), track === 'test' ? h('a', { class: 'btn primary', href: '#/test/20/focus' }, 'Start my focus test') : null) : null,
       h('h3', null, 'By skill'), skillBars(bySkill),
       h('div', { class: 'sum-actions' }, missed.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => startItems('Fix my test misses', missed, { kind: 'retry' }) }, `Practice the ${missed.length} I missed`) : null,
-        h('a', { class: 'btn', href: track === 'level' ? '#/level' : '#/test' }, 'Another test'), h('a', { class: 'btn ghost', href: '#/' }, 'Home'))),
+        h('a', { class: 'btn', href: mockHome(track) }, 'Another test'), h('a', { class: 'btn ghost', href: '#/' }, 'Home'))),
       h('h3', { class: 'rev-h' }, 'Question by question'), rev);
     toTop(); if (frac >= .8) confetti();
   }

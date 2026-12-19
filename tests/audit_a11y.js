@@ -1,7 +1,7 @@
 const { launch } = require('./cdp.js'); const path = require('path'); const fs = require('fs');
 const URL = 'file://' + path.resolve(__dirname, '../index.html'); const OUT = process.argv[2] || '/tmp';
-const axe = fs.readFileSync('/tmp/axe.min.js', 'utf8');
-const ROUTES = ['#/level', '#/learn/9', '#/learn/11', '#/drill/9', '#/cheat/level', '#/leveltest/10', '#/', '#/learn', '#/learn/1', '#/learn/4', '#/practice', '#/drill/1', '#/drill/6', '#/test', '#/test/10', '#/play', '#/cheat', '#/sprint/type'];
+const axe = fs.readFileSync(process.env.AXE || '/tmp/axe.min.js', 'utf8');
+const ROUTES = ['#/level', '#/learn/9', '#/learn/11', '#/drill/9', '#/cheat/level', '#/leveltest/10', '#/', '#/learn', '#/learn/1', '#/learn/4', '#/practice', '#/drill/1', '#/drill/6', '#/test', '#/test/10', '#/play', '#/cheat', '#/sprint/type', '#/words', '#/learn/14', '#/learn/15', '#/learn/16', '#/drill/16', '#/test/20/challenge', '#/final', '#/hard', '#/badges'];
 (async () => {
   const b = await launch(); const p = await b.newPage('about:blank');
   try {

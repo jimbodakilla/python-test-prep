@@ -1,13 +1,14 @@
 /* views: home, learn, lesson, level-up, practice hub, test hub, playground, cheat sheet */
 'use strict';
 
-/* ---------- the 2-day plan (Test prep track) ---------- */
+/* ---------- the 3-day plan (Test prep track) ---------- */
 function unitPassed(u) {
   return Store.data.sessions.some(s => s.unit === u && s.kind === 'unit' && s.total >= 8 && s.score / s.total >= 0.8);
 }
 const lessonDone = n => !!(Store.data.lessons[n] && Store.data.lessons[n].done);
 const testMocks = () => Store.data.mocks.filter(m => (m.track || 'test') === 'test');
 const levelMocks = () => Store.data.mocks.filter(m => m.track === 'level');
+const tierMocks = t => Store.data.mocks.filter(m => (m.tier || 'standard') === t);
 function PLAN() {
   const T = (id, label, mins, href, done) => ({ id, label, mins, href, done });
   return [
@@ -25,14 +26,20 @@ function PLAN() {
       T('mock', 'Mock test (score 75% or more)', 30, '#/test', () => testMocks().some(m => m.total >= 10 && m.score / m.total >= .75)),
       T('cheat', 'Read the cheat sheet before bed', 5, '#/cheat', () => !!Store.data.visited.cheat),
     ] },
+    { day: 'Day 3', sub: 'Loops, then A+ mode', tasks: [
+      T('l16', 'Lesson 7 · Loops for the test', 35, '#/learn/16', () => lessonDone(16)), T('d16', 'Drill: loops (aim for 80%)', 20, '#/drill/16', () => unitPassed(16)),
+      T('l14', 'Lesson 8 · Exam Challenge: traps & pro moves', 30, '#/learn/14', () => lessonDone(14)), T('d14', 'Drill: Exam Challenge (aim for 80%)', 20, '#/drill/14', () => unitPassed(14)),
+      T('chal', 'Challenge test (score 70% or more)', 35, '#/test/20/challenge', () => tierMocks('challenge').some(m => m.total >= 10 && m.score / m.total >= .7)),
+      T('weak2', 'One more weak-spot rescue', 15, '#/weak', () => Store.data.sessions.filter(s => s.kind === 'weak').length >= 2),
+    ] },
   ];
 }
 function nextStep() {
   for (const d of PLAN()) for (const t of d.tasks) if (!t.done()) return t;
-  for (const u of LEVEL_UNITS) { if (!lessonDone(u)) return { label: `Level Up: Lesson ${u - 6} · ${unitTitle(u)}`, href: '#/learn/' + u, mins: 25 }; if (!unitPassed(u)) return { label: `Level Up drill: ${unitTitle(u)}`, href: '#/drill/' + u, mins: 15 }; }
+  for (const u of LEVEL_UNITS) { if (!lessonDone(u)) return { label: `Level Up: Lesson ${unitNum(u)} · ${unitTitle(u)}`, href: '#/learn/' + u, mins: 25 }; if (!unitPassed(u)) return { label: `Level Up drill: ${unitTitle(u)}`, href: '#/drill/' + u, mins: 15 }; }
   return { label: 'Take a Level Up checkpoint test', href: '#/level', mins: 30 };
 }
-const lvNum = u => u - 6;                       // unit 7 -> Level Up #1
+const lvNum = unitNum;                          // display number inside its track
 
 /* ---------- progress text a kid can paste to a parent / teacher ---------- */
 function progressText() {
@@ -41,8 +48,8 @@ function progressText() {
   const tm = testMocks(), best = tm.length ? Math.max(...tm.map(m => m.score / m.total)) : null;
   const weak = CORE_SKILLS.filter(s => st[s].tried > 0).sort((a, b) => st[a].mastery - st[b].mastery).slice(0, 2).map(s => SKILL_NAMES[s]);
   const lv = LEVEL_UNITS.filter(lessonDone).length;
-  return `Python Test Prep progress\nTest-ready: ${pct(overallReadiness())}%\nLessons read: ${lessons}/6\nMock tests taken: ${tm.length}${best != null ? ` (best ${pct(best)}%)` : ''}\n` +
-    (weak.length ? `Needs more practice: ${weak.join(', ')}\n` : '') + (lv ? `Level Up lessons read: ${lv}/7 (${pct(levelReadiness())}% mastery)\n` : '') + `XP: ${d.xp}`;
+  return `Python Test Prep progress\nTest-ready: ${pct(overallReadiness())}%\nLessons read: ${lessons}/${TEST_UNITS.length}\nMock tests taken: ${tm.length}${best != null ? ` (best ${pct(best)}%)` : ''}\n` +
+    (weak.length ? `Needs more practice: ${weak.join(', ')}\n` : '') + (lv ? `Level Up lessons read: ${lv}/${LEVEL_UNITS.length} (${pct(levelReadiness())}% mastery)\n` : '') + `XP: ${d.xp}`;
 }
 async function copyText(txt) {
   if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: 'My Python progress', text: txt }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -51,9 +58,9 @@ async function copyText(txt) {
 }
 
 /* ---------- accent colours per unit (lessons, cards, headers) ---------- */
-const UNIT_HUE = { 1: 'violet', 2: 'sky', 3: 'mint', 4: 'sun', 5: 'coral', 6: 'pink', 7: 'sky', 8: 'violet', 9: 'mint', 10: 'sun', 11: 'pink', 12: 'coral', 13: 'sky' };
+const UNIT_HUE = { 1: 'violet', 2: 'sky', 3: 'mint', 4: 'sun', 5: 'coral', 6: 'pink', 7: 'sky', 8: 'violet', 9: 'mint', 10: 'sun', 11: 'pink', 12: 'coral', 13: 'sky', 14: 'violet', 15: 'mint', 16: 'mint' };
 const accStyle = u => { const c = UNIT_HUE[u] || 'violet'; return `--acc:var(--${c});--acc-deep:var(--${c}-deep);--acc-soft:var(--${c}-soft);--acc-ink:var(--${c}-ink)`; };
-const SKILL_COLOR = { print: 'violet', join: 'sky', math: 'mint', input: 'sun-deep', convert: 'coral', types: 'pink', errors: 'coral-deep', programs: 'violet-deep', bonus: 'sky', bool: 'violet', cond: 'sky', loops: 'mint', strings: 'sun-deep', lists: 'pink', funcs: 'coral', project: 'violet-deep' };
+const SKILL_COLOR = { print: 'violet', join: 'sky', math: 'mint', input: 'sun-deep', convert: 'coral', types: 'pink', errors: 'coral-deep', programs: 'violet-deep', bonus: 'sky', bool: 'violet', cond: 'sky', loops: 'mint', strings: 'sun-deep', lists: 'pink', funcs: 'coral', project: 'violet-deep', algo: 'mint', tloops: 'mint' };
 
 /* ---------- HOME ---------- */
 function pipSays(first, ready, nxt) {
@@ -86,7 +93,7 @@ function HomeView() {
     h('p', { class: 'muted' }, 'A skill reaches 100% after about 12 correct answers in it. Wrong answers bring it back down, so this meter is honest.'),
     h('div', { class: 'skill-rows' }, CORE_SKILLS.map(s => h('a', { class: 'skill-row link', href: '#/skill/' + s, title: 'Practice this skill', style: `--bar:var(--${SKILL_COLOR[s]})` }, h('span', null, SKILL_NAMES[s]), bar(st[s].mastery, '', SKILL_NAMES[s]), h('b', null, pct(st[s].mastery) + '%')))),
     h('div', { class: 'share-row' }, h('button', { type: 'button', class: 'btn small', onclick: () => copyText(progressText()) }, icon('share'), 'Copy my progress'), h('span', { class: 'muted small' }, 'Paste it to your teacher or a parent.'))));
-  const planEl = h('section', { class: 'card plan' }, h('div', { class: 'sec-h' }, h('h2', null, 'Your 2-day plan'), h('span', { class: 'muted small' }, `${doneCount} of ${totalTasks} steps done. Steps tick themselves.`)));
+  const planEl = h('section', { class: 'card plan' }, h('div', { class: 'sec-h' }, h('h2', null, 'Your 3-day plan'), h('span', { class: 'muted small' }, `${doneCount} of ${totalTasks} steps done. Steps tick themselves.`)));
   plan.forEach(d => {
     const mins = d.tasks.reduce((a, t) => a + t.mins, 0);
     planEl.append(h('div', { class: 'day' }, h('div', { class: 'day-h' }, h('b', null, d.day), h('span', null, ' · ' + d.sub), h('span', { class: 'muted small' }, ` · about ${Math.round(mins / 6) / 10} h`)),
@@ -98,7 +105,7 @@ function HomeView() {
   const lvReady = levelReadiness(); const testReady = ready >= .6 || doneCount >= 14;
   root.append(h('section', { class: 'card levelup-card' }, h('div', { class: 'lu-top' }, h('div', { class: 'lu-ico', 'aria-hidden': 'true' }, icon('rocket')),
     h('div', null, h('p', { class: 'eyebrow' }, 'After the test'), h('h2', null, 'Level Up: keep learning'),
-      h('p', { class: 'muted' }, 'Decisions (if / else), loops, strings, lists, functions, and mini projects. Seven more lessons and hundreds more questions, built the same way.'))),
+      h('p', { class: 'muted' }, `Decisions (if / else), deeper loops, strings, lists, functions, projects and algorithms. ${LEVEL_UNITS.length} more lessons and hundreds more questions, built the same way.`))),
     h('div', { class: 'lu-row' }, ring(lvReady, 84, 'mastery'), h('div', null, h('div', { class: 'lu-chips' }, LEVEL_UNITS.map(u => h('span', { class: 'chip' + (lessonDone(u) ? ' done' : '') }, lessonDone(u) ? icon('check') : null, unitTitle(u)))),
       h('p', { class: 'muted small' }, testReady ? 'You are ready to start whenever you like.' : 'Finish your test prep first. Level Up is not on the test, so it can wait.'))),
     h('div', { class: 'hero-cta' }, h('a', { class: 'btn' + (testReady ? ' primary' : ' on-dark'), href: '#/level' }, 'Open Level Up', icon('arrow')))));
@@ -140,16 +147,16 @@ function BadgesView() {
 function lessonCard(l) {
   const u = unitStats(l.n); const done = lessonDone(l.n); const lv = l.track === 'level';
   return h('a', { class: 'card lcard' + (done ? ' done' : '') + (lv ? ' lv' : ''), href: '#/learn/' + l.n, style: accStyle(l.n) },
-    h('div', { class: 'l-ico', 'aria-hidden': 'true' }, l.emoji), h('div', { class: 'l-body' }, h('div', { class: 'l-n' }, lv ? 'Level Up ' + lvNum(l.n) : 'Lesson ' + l.n, h('span', { class: 'muted' }, ` · ${l.minutes} min`), done ? h('span', { class: 'l-done' }, ' · read') : null),
+    h('div', { class: 'l-ico', 'aria-hidden': 'true' }, l.emoji), h('div', { class: 'l-body' }, h('div', { class: 'l-n' }, lv ? 'Level Up ' + lvNum(l.n) : 'Lesson ' + unitNum(l.n), h('span', { class: 'muted' }, ` · ${l.minutes} min`), done ? h('span', { class: 'l-done' }, ' · read') : null),
       h('h3', null, l.title), h('p', { class: 'muted' }, l.goal), h('div', { class: 'l-prog' }, bar(u.mastery, u.mastery >= .8 ? 'good' : '', 'Drill mastery'), h('span', null, `drill ${pct(u.mastery)}%`))));
 }
 function LearnView() {
   const root = h('div', null, h('div', { class: 'page-h' }, h('h1', null, 'Lessons'), h('p', { class: 'muted' }, 'Do them in order. Each one has live code you can run, then a practice drill.')));
-  root.append(h('h2', { class: 'track-h' }, h('span', { class: 'track-pill test' }, 'TEST PREP'), ' The four basics ', h('span', { class: 'muted small' }, 'lessons 1-6 · this is the test')));
+  root.append(h('h2', { class: 'track-h' }, h('span', { class: 'track-pill test' }, 'TEST PREP'), ' The four basics ', h('span', { class: 'muted small' }, `lessons 1-${TEST_UNITS.length} · this is the test · lesson ${TEST_UNITS.length} is the hard one`)));
   root.append(h('div', { class: 'lessons-grid' }, D.lessons.filter(l => l.track === 'test').map(lessonCard)));
   root.append(h('h2', { class: 'track-h' }, h('span', { class: 'track-pill lv' }, 'LEVEL UP'), ' Keep learning ', h('span', { class: 'muted small' }, 'not on the test · do these after it')));
   root.append(h('div', { class: 'lessons-grid' }, D.lessons.filter(l => l.track === 'level').map(lessonCard)));
-  root.append(h('p', { class: 'muted' }, 'Need a quick reminder? ', h('a', { href: '#/cheat' }, 'Open the cheat sheet'), '.'));
+  root.append(h('p', { class: 'muted' }, 'Need a quick reminder? ', h('a', { href: '#/cheat' }, 'Open the cheat sheet'), ' or look up ', h('a', { href: '#/words' }, 'Python words explained'), '.'));
   return root;
 }
 
@@ -197,7 +204,7 @@ function LessonView(n) {
   const lv = L.track === 'level';
   const root = h('article', { class: 'lesson', style: accStyle(n) });
   root.append(h('div', { class: 'crumbs' }, h('a', { href: '#/learn' }, icon('back'), ' Lessons')),
-    h('header', { class: 'l-head' }, h('div', { class: 'l-ico big', 'aria-hidden': 'true' }, L.emoji), h('div', null, h('p', { class: 'eyebrow' + (lv ? ' lu' : '') }, lv ? `Level Up ${lvNum(n)} of 7 · ${L.minutes} minutes` : `Lesson ${n} of 6 · ${L.minutes} minutes`), h('h1', null, L.title), h('p', { class: 'lead' }, 'Goal: ' + L.goal))));
+    h('header', { class: 'l-head' }, h('div', { class: 'l-ico big', 'aria-hidden': 'true' }, L.emoji), h('div', null, h('p', { class: 'eyebrow' + (lv ? ' lu' : '') }, lv ? `Level Up ${lvNum(n)} of ${LEVEL_UNITS.length} · ${L.minutes} minutes` : `Lesson ${unitNum(n)} of ${TEST_UNITS.length} · ${L.minutes} minutes`), h('h1', null, L.title), h('p', { class: 'lead' }, 'Goal: ' + L.goal))));
   let tryN = 0;
   for (const b of L.blocks) {
     const [type] = b;
@@ -234,11 +241,11 @@ function LessonView(n) {
   const markBtn = h('button', { type: 'button', class: 'btn' + (lessonDone(n) ? '' : ' primary'), onclick: () => {
     Store.data.lessons[n] = Object.assign(Store.data.lessons[n] || {}, { done: Date.now(), can }); Store.save(); toast('Lesson marked as read'); markBtn.textContent = ''; markBtn.append(icon('check'), 'Marked as read'); markBtn.classList.remove('primary'); celebrate({ title: 'Lesson done!', text: 'Now try the practice drill.', mood: 'cheer', confetti: false, ms: 2600 }); badgeToast();
   } }, lessonDone(n) ? [icon('check'), 'Marked as read'] : 'I read it - mark done');
-  const nextL = D.lessons.find(x => x.n === n + 1);
+  const nextN = LESSON_ORDER[LESSON_ORDER.indexOf(n) + 1]; const nextL = nextN != null ? D.lessons.find(x => x.n === nextN) : null;
   root.append(h('section', { class: 'card cando' }, h('h2', null, 'Can you say yes to each?'),
     h('ul', { class: 'checks' }, L.cando.map((c, i) => h('li', null, h('label', null, h('input', { type: 'checkbox', checked: !!can[i], onchange: e => { can[i] = e.target.checked; Store.data.lessons[n] = Object.assign(Store.data.lessons[n] || {}, { can }); Store.save(); } }), h('span', null, c))))),
     h('div', { class: 'l-foot' }, markBtn, h('a', { class: 'btn primary big', href: '#/drill/' + n }, `Practice this lesson (${ITEMS.filter(i => i.unit === n).length} questions)`, icon('arrow'))),
-    nextL ? h('p', null, h('a', { href: '#/learn/' + nextL.n }, (n === 6 ? 'After the test: Level Up 1 · ' : 'Next lesson: ') + nextL.title + ' →')) : h('p', null, 'You finished every lesson. Try a ', h('a', { href: '#/level' }, 'Level Up checkpoint test'), '.')));
+    nextL ? h('p', null, h('a', { href: '#/learn/' + nextL.n }, (n === TEST_UNITS[TEST_UNITS.length - 1] ? 'After the test: Level Up 1 · ' : n === 6 ? 'Going for an A+? ' : 'Next lesson: ') + nextL.title + ' →')) : h('p', null, 'You finished every lesson. Try a ', h('a', { href: '#/level' }, 'Level Up checkpoint test'), '.')));
   return root;
 }
 
@@ -247,7 +254,7 @@ function LevelView() {
   const lvReady = levelReadiness(); const testReady = overallReadiness();
   const root = h('div', { class: 'level' });
   root.append(h('section', { class: 'hero lv-hero' }, h('div', { class: 'hero-text' }, h('p', { class: 'eyebrow lu' }, 'Level Up'), h('h1', null, 'Keep learning Python.'),
-    h('p', { class: 'lead' }, 'The test covers the four basics. These seven lessons teach what comes next: making decisions, repeating, and organising code. Same live editor, same practice, same honest meter.'),
+    h('p', { class: 'lead' }, `The test covers the four basics. These ${LEVEL_UNITS.length} lessons teach what comes next: making decisions, repeating, and organising code. Same live editor, same practice, same honest meter. The last one is the hardest.`),
     testReady < .6 && !lessonDone(6) ? h('div', { class: 'callout trap' }, h('div', { class: 'co-h' }, icon('warn'), 'Test first'), h('div', null, 'You have a test coming. Level Up is waiting for you afterwards, and it will make more sense once the basics feel automatic.')) : null),
     h('div', { class: 'hero-pip' }, h('div', { class: 'bubble' }, lvReady >= .5 ? 'Look how far you came!' : 'New skills to unlock!'), Pip('happy', 150, 'Pip'))));
   const path = h('ol', { class: 'roadmap' });
@@ -261,7 +268,7 @@ function LevelView() {
   });
   root.append(path);
   const lm = levelMocks(); const best = lm.length ? Math.max(...lm.map(m => m.score / m.total)) : null;
-  root.append(h('section', { class: 'card' }, h('h2', null, 'Level Up checkpoint test'), h('p', { class: 'muted' }, 'Timed, no hints, questions from units 8-13. Graded at the end with a full review.' + (best != null ? ` Best so far: ${pct(best)}%.` : '')),
+  root.append(h('section', { class: 'card' }, h('h2', null, 'Level Up checkpoint test'), h('p', { class: 'muted' }, 'Timed, no hints, questions from every Level Up lesson. Graded at the end with a full review.' + (best != null ? ` Best so far: ${pct(best)}%.` : '')),
     h('div', { class: 'hero-cta' }, h('a', { class: 'btn primary', href: '#/leveltest/20' }, 'Full checkpoint · 20 questions'), h('a', { class: 'btn', href: '#/leveltest/10' }, 'Mini · 10'), h('a', { class: 'btn ghost', href: '#/weak/level' }, icon('target'), 'Level Up weak spots'))));
   root.append(h('p', { class: 'muted center' }, 'Need a reminder? ', h('a', { href: '#/cheat/level' }, 'Level Up cheat sheet'), '.'));
   return root;
@@ -274,18 +281,19 @@ function PracticeView() {
     ['bolt', 'sun', 'Type Sprint', 'int, float, str or error? 60 seconds, as many as you can.', '#/sprint/type'],
     ['infinity', 'sky', 'Endless practice', 'Brand-new generated questions every time. Never run out.', '#/endless'],
     ['target', 'coral', 'Weak-spot rescue', 'Built from your misses and your lowest skills.', '#/weak'],
-    ['shuffle', 'violet', 'Mixed practice', '15 mixed questions from the six test lessons.', '#/mixed'],
+    ['shuffle', 'violet', 'Mixed practice', '15 mixed questions from all the test lessons.', '#/mixed'],
+    ['trophy', 'coral', 'Hard mode', 'Only the hardest test questions (●●● and ●●○). For an A+.', '#/hard'],
     ['bug', 'mint', 'Bug hunt', 'Broken programs. Find and fix the bug.', '#/kind/fix'],
     ['pencil', 'pink', 'Code writer', 'Write whole programs. Hidden tests grade them.', '#/kind/write'],
     ['warn', 'sun', 'Trap questions', 'The tricky ones: types, errors, input() text.', '#/drill/5'],
-    ['test', 'violet', 'Mock test', 'Timed, no hints, like the real thing.', '#/test'],
+    ['test', 'violet', 'Mock tests', 'Warm-up, standard, challenge and the final exam.', '#/test'],
   ];
   const hueS = c => `--acc:var(--${c});--acc-soft:var(--${c}-soft);--acc-ink:var(--${c}-ink)`;
   const modeCard = m => h('a', { class: 'card mode', href: m[4], style: hueS(m[1]) }, h('div', { class: 'm-ico', 'aria-hidden': 'true' }, icon(m[0])), h('div', null, h('h3', null, m[2]), h('p', { class: 'muted' }, m[3])));
   root.append(h('h2', { class: 'track-h' }, h('span', { class: 'track-pill test' }, 'TEST PREP'), ' Practice modes'));
   root.append(h('div', { class: 'modes' }, modes.map(modeCard)));
   root.append(h('h2', { class: 'sec-t' }, 'Drill by lesson'));
-  const unitCard = l => { const u = unitStats(l.n); return h('a', { class: 'card unit' + (l.track === 'level' ? ' lv' : ''), href: '#/drill/' + l.n, style: accStyle(l.n) }, h('div', { class: 'u-top' }, h('span', { class: 'u-emo', 'aria-hidden': 'true' }, l.emoji), h('b', null, l.track === 'level' ? 'Level ' + lvNum(l.n) : 'Unit ' + l.n)), h('div', { class: 'u-title' }, unitTitle(l.n)), bar(u.mastery, u.mastery >= .8 ? 'good' : '', 'Mastery'), h('span', { class: 'muted small' }, `${u.total} questions · ${pct(u.mastery)}%`)); };
+  const unitCard = l => { const u = unitStats(l.n); return h('a', { class: 'card unit' + (l.track === 'level' ? ' lv' : ''), href: '#/drill/' + l.n, style: accStyle(l.n) }, h('div', { class: 'u-top' }, h('span', { class: 'u-emo', 'aria-hidden': 'true' }, l.emoji), h('b', null, l.track === 'level' ? 'Level ' + lvNum(l.n) : 'Unit ' + unitNum(l.n))), h('div', { class: 'u-title' }, unitTitle(l.n)), bar(u.mastery, u.mastery >= .8 ? 'good' : '', 'Mastery'), h('span', { class: 'muted small' }, `${u.total} questions · ${pct(u.mastery)}%`)); };
   root.append(h('div', { class: 'unit-grid' }, D.lessons.filter(l => l.track === 'test').map(unitCard)));
   root.append(h('h2', { class: 'sec-t' }, 'Drill by skill'));
   const st = skillStats();
@@ -298,21 +306,37 @@ function PracticeView() {
   return root;
 }
 
-/* ---------- TEST hub ---------- */
+/* ---------- TEST hub: a difficulty ladder, easy -> final ---------- */
 function TestHubView() {
-  const root = h('div', null, h('div', { class: 'page-h' }, h('h1', null, 'Mock test'), h('p', { class: 'muted' }, 'Like the real thing: no hints, no feedback until you hand it in. Questions come from all six lessons and are different each time.')));
+  const root = h('div', null, h('div', { class: 'page-h' }, h('h1', null, 'Mock tests'), h('p', { class: 'muted' }, 'Like the real thing: no hints, no feedback until you hand it in. Every test adapts to you: questions you already know show up less, the ones you missed come back.')));
   const pm = pendingMock();
-  if (pm) root.append(h('div', { class: 'card resume-card' }, h('h2', null, 'A test is waiting for you'), h('p', { class: 'muted' }, `${pm.track === 'level' ? 'Level Up checkpoint' : 'Mock test'} · ${pm.ids.length} questions. Your clock is ${pm.paused ? 'paused' : 'still running'}.`), h('a', { class: 'btn primary', href: (pm.track === 'level' ? '#/leveltest/' : '#/test/') + pm.n }, icon('play'), 'Pick it back up')));
-  const tm = testMocks(); const best = tm.length ? Math.max(...tm.map(m => m.score / m.total)) : null;
-  root.append(h('div', { class: 'card' },
-    h('div', { class: 'test-opts' },
-      h('div', { class: 'to' }, h('h2', null, 'Full test'), h('p', { class: 'muted' }, '20 questions · 30 minutes. 6 predict-the-output, 3 types, 2 type-it-in, 2 fill-in, 2 quick checks, 1 find-the-crash, 2 bug hunts, 2 write-the-code.'), h('a', { class: 'btn primary big', href: '#/test/20' }, 'Start full test')),
-      h('div', { class: 'to' }, h('h2', null, 'Mini test'), h('p', { class: 'muted' }, '10 questions · 15 minutes. Same mix, half the size.'), h('a', { class: 'btn big', href: '#/test/10' }, 'Start mini test'))),
-    best != null ? h('p', { class: 'muted' }, `Tests taken: ${tm.length} · best score ${pct(best)}%`) : null));
-  if (tm.length) root.append(h('div', { class: 'card' }, h('h2', null, 'Your scores'), h('div', { class: 'spark' }, tm.slice(-12).map(m => h('div', { class: 'spark-col', title: `${m.score}/${m.total}` }, h('i', { style: `height:${Math.max(6, pct(m.score / m.total))}%` }), h('span', null, pct(m.score / m.total) + '%'))))));
+  if (pm) root.append(h('div', { class: 'card resume-card' }, h('h2', null, 'A test is waiting for you'), h('p', { class: 'muted' }, `${mockLabel(pm.track, pm.tier)} · ${pm.ids.length} questions. Your clock is ${pm.paused ? 'paused' : 'still running'}.`), h('a', { class: 'btn primary', href: mockHref(pm) }, icon('play'), 'Pick it back up')));
+  const best = list => list.length ? pct(Math.max(...list.map(m => m.score / m.total))) + '%' : null;
+  const finals = Store.data.mocks.filter(m => m.track === 'final');
+  const rungs = [
+    { n: 1, hue: 'mint', title: 'Warm-up', dots: 1, sub: '10 questions · 12 min', text: 'Easy and medium questions only. Perfect for your first try or the morning of the test.', href: '#/test/10/warmup', best: best(tierMocks('warmup')), extra: ['#/test/20/warmup', 'Long warm-up · 20'] },
+    { n: 2, hue: 'sky', title: 'Standard', dots: 2, sub: '20 questions · 30 min', text: 'The real-test mix from every test lesson, loops included: predict, types, type it in, fill-in, find the crash, bug hunts and write the code.', href: '#/test/20', best: best(Store.data.mocks.filter(m => (m.track || 'test') === 'test' && (m.tier || 'standard') === 'standard')), extra: ['#/test/10', 'Mini · 10 questions'] },
+    { n: 3, hue: 'coral', title: 'Challenge', dots: 3, sub: '20 questions · 35 min', text: 'Medium and hard only, with the Exam Challenge traps. Score 80% here and the real test will feel easy.', href: '#/test/20/challenge', best: best(tierMocks('challenge')), extra: ['#/test/10/challenge', 'Mini challenge · 10'] },
+    { n: 4, hue: 'violet', title: 'Final exam', dots: 3, sub: '30 questions · 50 min', text: 'Everything at once: the test basics, loops AND the Level Up topics. The boss level.', href: '#/final', best: best(finals) },
+  ];
+  root.append(h('section', { class: 'card focus-card' },
+    h('div', { class: 'focus-h' }, h('div', { class: 'rung-n', 'aria-hidden': 'true' }, icon('target')), h('div', null, h('h2', null, 'My focus test'), h('p', { class: 'muted small' }, '20 questions · 30 min · built just for you'))),
+    h('p', null, 'Every test teaches Coach what you know. The questions you get right rest; the ones you miss come back, and your weakest skills get the most questions. The more tests you take, the sharper it gets.'),
+    CoachCard('test'),
+    h('div', { class: 'hero-cta' }, h('a', { class: 'btn primary', href: '#/test/20/focus' }, 'Start my focus test'), h('a', { class: 'btn ghost', href: '#/test/10/focus' }, 'Short focus · 10'))));
+  root.append(h('h2', { class: 'sec-t' }, 'The test ladder'));
+  root.append(h('ol', { class: 'ladder' }, rungs.map(r => h('li', { class: 'card rung' + (r.main ? ' main' : ''), style: `--acc:var(--${r.hue});--acc-soft:var(--${r.hue}-soft);--acc-ink:var(--${r.hue}-ink)` },
+    h('div', { class: 'rung-n', 'aria-hidden': 'true' }, String(r.n)),
+    h('div', { class: 'rung-body' }, h('h2', null, r.title, ' ', h('span', { class: 'chip lvl', 'aria-label': 'difficulty ' + r.dots + ' of 3' }, '●'.repeat(r.dots) + '○'.repeat(3 - r.dots))), h('p', { class: 'muted small' }, r.sub + (r.best ? ` · best ${r.best}` : '')), h('p', null, r.text),
+      h('div', { class: 'hero-cta' }, h('a', { class: 'btn' + (r.main ? ' primary' : ''), href: r.href }, 'Start ' + r.title.toLowerCase()), r.extra ? h('a', { class: 'btn ghost', href: r.extra[0] }, r.extra[1]) : null))))));
+  const tm = testMocks();
+  if (tm.length) root.append(h('div', { class: 'card' }, h('h2', null, 'Your scores'), h('div', { class: 'spark' }, tm.slice(-12).map(m => h('div', { class: 'spark-col', title: `${mockLabel(m.track || 'test', m.tier)}: ${m.score}/${m.total}` }, h('i', { style: `height:${Math.max(6, pct(m.score / m.total))}%` }), h('span', null, pct(m.score / m.total) + '%'))))));
   root.append(h('div', { class: 'card tips' }, h('h2', null, 'Test-taking checklist'), h('ol', null,
     h('li', null, 'Quotes or no quotes? ', h('span', { class: 'muted' }, 'Quotes = text, printed as-is.')), h('li', null, 'Did the number come from input()? ', h('span', { class: 'muted' }, 'Then it is TEXT until int()/float().')),
-    h('li', null, 'Does it print with ', h('code', null, '/'), '? ', h('span', { class: 'muted' }, 'Float, ends in .0 when whole.')), h('li', null, 'Text + number? ', h('span', { class: 'muted' }, 'TypeError.')), h('li', null, 'Commas = spaces. + = no spaces.'))));
+    h('li', null, 'Does it print with ', h('code', null, '/'), '? ', h('span', { class: 'muted' }, 'Float, ends in .0 when whole. ', h('code', null, '//'), ' gives a whole number.')), h('li', null, 'Text + number? ', h('span', { class: 'muted' }, 'TypeError.')), h('li', null, 'Commas = spaces. + = no spaces.'),
+    h('li', null, 'A loop? ', h('span', { class: 'muted' }, 'Write down the loop variable for every round. ', h('code', null, 'range(5)'), ' is 0 to 4, never 5.')),
+    h('li', null, 'Stuck? ', h('span', { class: 'muted' }, 'Flag it, move on, come back at the end.')))));
+  root.append(h('p', { class: 'muted center' }, 'Forgot a word? ', h('a', { href: '#/words' }, 'Python words explained'), ' · ', h('a', { href: '#/cheat' }, 'Cheat sheet')));
   return root;
 }
 
@@ -351,7 +375,7 @@ function CheatView(which) {
   const root = h('div', { class: 'cheat' });
   const tab = which === 'level' ? 'level' : 'test';
   root.append(h('div', { class: 'page-h' }, h('h1', null, 'Cheat sheet'), h('p', { class: 'muted' }, tab === 'test' ? 'Everything for the test on one page. Read it tonight and again before the test.' : 'The Level Up topics on one page.'),
-    h('div', { class: 'seg', role: 'tablist' }, h('a', { class: 'seg-b' + (tab === 'test' ? ' on' : ''), href: '#/cheat', role: 'tab', 'aria-selected': tab === 'test' }, 'Test basics'), h('a', { class: 'seg-b' + (tab === 'level' ? ' on' : ''), href: '#/cheat/level', role: 'tab', 'aria-selected': tab === 'level' }, 'Level Up')),
+    h('div', { class: 'seg', role: 'tablist' }, h('a', { class: 'seg-b' + (tab === 'test' ? ' on' : ''), href: '#/cheat', role: 'tab', 'aria-selected': tab === 'test' }, 'Test basics'), h('a', { class: 'seg-b' + (tab === 'level' ? ' on' : ''), href: '#/cheat/level', role: 'tab', 'aria-selected': tab === 'level' }, 'Level Up'), h('a', { class: 'seg-b', href: '#/words', role: 'tab', 'aria-selected': 'false' }, 'Python words')),
     h('button', { type: 'button', class: 'btn', onclick: () => window.print() }, icon('print'), 'Print this page')));
   const sec = (t, html) => h('section', { class: 'card cs' }, h('h2', null, t), h('div', { html: html.replace(/<table class="tbl"/g, '<div class="tbl-wrap" tabindex="0" role="region" aria-label="' + t.replace(/"/g, '') + ' table, scrolls sideways"><table class="tbl"').replace(/<\/table>/g, '</table></div>') }));
   if (tab === 'level') {
@@ -421,6 +445,33 @@ print(x)</pre><p><b>print</b> shows something. <b>return</b> hands a value back 
       <pre class="cs-code">a = int(input("First: "))
 b = int(input("Second: "))
 print("Sum:", a + b)</pre>`),
-    sec('8 · On test day', `<ol><li>Quotes or not? (text vs math)</li><li>Did this number come from <code>input()</code>? It is text until converted.</li><li>Is there a <code>/</code>? The answer is a float and ends in <code>.0</code> if whole.</li><li>Match the example output exactly: spaces and capitals.</li><li>If it crashes: error name → line number → what does it mean?</li><li>Run your program in your head with the example input.</li></ol>`));
+    sec('8 · Loops (on the test!)', `<pre class="cs-code">for i in range(4):          # i = 0, 1, 2, 3   (never 4)
+    print(i)
+for i in range(2, 9, 3):    # 2, 5, 8          (start, stop, step)
+    print(i, end=" ")       # end=" " keeps it on one line
+for i in range(3, 0, -1):   # 3, 2, 1          (count down)
+    print(i)
+total = 0                   # accumulator: start BEFORE the loop
+for i in range(1, 4):
+    total += i              # 1 + 2 + 3
+print(total)                # 6  (not indented = runs once, after)
+n = 1
+while n &lt; 20:              # repeats WHILE the condition is True
+    n = n * 2               # must change, or it never stops
+print(n)                    # 32</pre>
+      <table class="tbl"><tbody><tr><td>How many times does <code>range(a, b)</code> run?</td><td><b>b - a</b> times</td></tr>
+      <tr><td>Indented under the loop</td><td>runs <b>every</b> round</td></tr><tr><td>Not indented</td><td>runs <b>once</b>, after the loop</td></tr>
+      <tr><td>Missing <code>:</code> after <code>for</code>/<code>while</code></td><td>💥 SyntaxError</td></tr><tr><td>Body not indented</td><td>💥 IndentationError</td></tr></tbody></table>`),
+    sec('9 · Exam traps (for an A+)', `<table class="tbl"><thead><tr><th>Code</th><th>Result</th><th>Why</th></tr></thead><tbody>
+      <tr><td><code>7 // 2</code></td><td><code>3</code></td><td>// = whole-number division (chops the decimal)</td></tr>
+      <tr><td><code>7 % 2</code></td><td><code>1</code></td><td>% = the remainder</td></tr>
+      <tr><td><code>2 ** 3</code></td><td><code>8</code></td><td>** = power (2 × 2 × 2)</td></tr>
+      <tr><td><code>2 + 3 * 4</code></td><td><code>14</code></td><td>* and / go before + and -</td></tr>
+      <tr><td><code>(2 + 3) * 4</code></td><td><code>20</code></td><td>brackets go first</td></tr>
+      <tr><td><code>print("a", "b", sep="-")</code></td><td><code>a-b</code></td><td>sep = what goes between</td></tr>
+      <tr><td><code>print("a", end="!")</code></td><td><code>a!</code> (no new line)</td><td>end = what goes at the end</td></tr>
+      <tr><td><code>"ha" * 3</code></td><td><code>hahaha</code></td><td>text × whole number repeats</td></tr>
+      <tr><td><code>int(float("3.7"))</code></td><td><code>3</code></td><td>float first, then int chops</td></tr></tbody></table>`),
+    sec('10 · On test day', `<ol><li>Quotes or not? (text vs math)</li><li>Did this number come from <code>input()</code>? It is text until converted.</li><li>Is there a <code>/</code>? The answer is a float and ends in <code>.0</code> if whole.</li><li>Match the example output exactly: spaces and capitals.</li><li>If it crashes: error name → line number → what does it mean?</li><li>Run your program in your head with the example input.</li></ol>`));
   return root;
 }
